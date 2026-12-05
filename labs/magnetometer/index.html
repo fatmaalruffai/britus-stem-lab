@@ -53,6 +53,9 @@ h3{margin:12px 0 4px;font:700 16px/1.3 "Segoe UI",system-ui,sans-serif}
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #e0a43a;outline-offset:2px}
 .tray{display:flex;flex-wrap:wrap;gap:6px;background:var(--tray);padding:8px;border-radius:10px;margin:8px 0}
 .tray .btn.used{opacity:.4;text-decoration:line-through;pointer-events:none}
+.tray .btn:has(.pp){flex-direction:column;justify-content:flex-start;width:calc(33.3% - 4px);min-width:112px;padding:6px 5px 8px;gap:4px;font-size:12.5px;line-height:1.25;text-align:center;background:#fff;color:#1d2433;display:inline-flex;align-items:center}
+.tray .pp{display:flex;align-items:center;justify-content:center;height:60px;width:100%}.tray .pp svg{max-width:100%;max-height:58px}
+@media (max-width:520px){.tray .btn:has(.pp){width:calc(50% - 4px)}}
 .msg{min-height:2.6em;padding:9px 11px;border-radius:9px;background:var(--tray);margin:8px 0;font-size:15px}
 .msg.good{background:var(--okbg);color:var(--ok);font-weight:600}.msg.bad{background:var(--warnbg);color:var(--warn);font-weight:600}
 .steps{padding-left:22px;margin:6px 0}.steps li{margin:3px 0}.steps li.dn{color:var(--ok)}.steps li.cur{font-weight:700;color:var(--acc-d)}
@@ -622,12 +625,75 @@ const BUILD_N=BUILD.length;parts.magnet=magG;
 const EXTRA=[['x1','Batter Pack','The USB cable already powers the board.'],['x2','Joystick','A joystick is for steering, not for sensing magnets.'],['x3','Button Module','No button is needed: the sensor reads all the time.'],['x4','Remote','That was the Reflection project.'],['x5','Potentiometer','It measures a knob turning, not a magnetic field.'],['x6','IR Receiver','It receives infrared, not magnetism.'],['x7','Rope','Nothing hangs or pulls in this project.'],['x8','Wheels','The magnetometer does not drive.'],['x9','Ultrasonic','It measures distance with sound echoes.'],['x10','Adapter','The USB cable is enough power.'],['x11','Tempurature Sensor','It measures heat, not magnetism.'],['x12','Buzzer','Not in the book build (try the Door alarm design later).'],['x13','LED','Not in the book build: the data goes to the Serial Monitor.'],['x14','DC Motor','Motors contain magnets: they would disturb your readings!'],['x15','Servo Motor','Not needed (try the Robot arm design later).'],['x16','30cm Wires','The book uses the shorter 20 cm cable.']];
 /* ===== Build (harder): find the right part for each book step, then show where and how it goes ===== */
 let bSel=null,bStrike=0;
+/* ===== Part pictures for the parts box: isometric drawings of the Kidsuno kit parts (drawn for teaching) ===== */
+const PartPic=(()=>{
+ const C={blk:'#2b2e33',pcb:'#1b1d21',teal:'#18a99a',yel:'#f2c230',red:'#d93a2b',blue:'#2457c5',grey:'#9aa1a8',white:'#f2f2f2',silver:'#c9cdd2',green:'#2e9e4f'};
+ const sh=(hex,k)=>{const n=parseInt(hex.slice(1),16);let r=n>>16,g=(n>>8)&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(k>1?v+(255-v)*(k-1):v*k)));return`rgb(${f(r)},${f(g)},${f(b)})`};
+ function make(){const out=[];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const S=10;
+  const P=(x,y,z)=>{const X=(x-y)*0.866*S,Y=(x+y)*0.5*S-z*S;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);return[X,Y]};
+  const poly=(pts,fill,extra)=>out.push(`<polygon points="${pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="${fill}" stroke="rgba(0,0,0,.28)" stroke-width=".6" stroke-linejoin="round" ${extra||''}/>`);
+  const D={
+   box(x,y,z,w,d,h,col,o){o=o||{};const op=o.op?`fill-opacity="${o.op}"`:'';
+    poly([P(x,y+d,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x,y+d,z+h)],sh(col,.82),op);
+    poly([P(x+w,y,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x+w,y,z+h)],sh(col,.66),op);
+    poly([P(x,y,z+h),P(x+w,y,z+h),P(x+w,y+d,z+h),P(x,y+d,z+h)],sh(col,1.12),op);
+    if(o.studs)for(let i=0;i<w;i++)for(let j=0;j<d;j++)D.stud(x+i+.5,y+j+.5,z+h,col,o.op)},
+   stud(cx,cy,z,col,op){const [a,b]=P(cx,cy,z),[c,d]=P(cx,cy,z+.22);const rx=.3*0.866*S*1.41,ry=.3*0.5*S*1.41;const o2=op?`fill-opacity="${op}"`:'';
+    out.push(`<path d="M${a-rx} ${b} L${c-rx} ${d} A${rx} ${ry} 0 0 1 ${c+rx} ${d} L${a+rx} ${b} A${rx} ${ry} 0 0 1 ${a-rx} ${b}Z" fill="${sh(col,.8)}" ${o2} stroke="rgba(0,0,0,.25)" stroke-width=".5"/><ellipse cx="${c}" cy="${d}" rx="${rx}" ry="${ry}" fill="${sh(col,1.18)}" ${o2} stroke="rgba(0,0,0,.25)" stroke-width=".5"/>`)},
+   plate(x,y,z,w,d,col,o){D.box(x,y,z,w,d,.4,col,Object.assign({studs:true},o))},
+   brick(x,y,z,w,d,col,o){D.box(x,y,z,w,d,1.2,col,Object.assign({studs:true},o))},
+   wedge(x,y,z,w,d,col){/* wedge plate: tapers to a point along +x */const h=.4;const tip=[x+w,y+d*0.25];
+    poly([P(x,y+d,z),P(x+w,y+d*0.55,z),P(x+w,y+d*0.55,z+h),P(x,y+d,z+h)],sh(col,.82));
+    poly([P(x,y,z+h),P(x+w,y+d*0.25,z+h),P(x+w,y+d*0.55,z+h),P(x,y+d,z+h)],sh(col,1.12));D.stud(x+.5,y+.5,z+h,col);D.stud(x+.5,y+d-.5,z+h,col);if(w>2)D.stud(x+1.5,y+d/2,z+h,col)},
+   beam(x,y,z,n,col,dir){/* technic beam with holes, along x (dir 'x') or y */const L=n,t=.9;if(dir==='y'){D.box(x,y,z,t,L,t,col);for(let i=0;i<n;i++){const [a,b]=P(x+t,y+i+.5,z+t/2);out.push(`<ellipse cx="${a}" cy="${b}" rx="2.4" ry="3" fill="${sh(col,.35)}"/>`)}}else{D.box(x,y,z,L,t,t,col);for(let i=0;i<n;i++){const [a,b]=P(x+i+.5,y+t,z+t/2);out.push(`<ellipse cx="${a}" cy="${b}" rx="2.4" ry="3" fill="${sh(col,.35)}"/>`)}}},
+   axle(x,y,z,L,col,dir){const t=.32;dir==='y'?D.box(x,y,z,t,L,t,col):D.box(x,y,z,L,t,t,col)},
+   disc(cx,cy,r,col,o){o=o||{};/* front-facing wheel / pulley (2D, with thickness) */const [a,b]=P(cx,cy,0);const th=o.th||4;
+    out.push(`<ellipse cx="${a+th}" cy="${b+th*.4}" rx="${r*.75}" ry="${r}" fill="${sh(col,.62)}" stroke="rgba(0,0,0,.3)" stroke-width=".6"/><ellipse cx="${a}" cy="${b}" rx="${r*.75}" ry="${r}" fill="${col}" stroke="rgba(0,0,0,.3)" stroke-width=".6"/>`);
+    if(o.groove)out.push(`<ellipse cx="${a}" cy="${b}" rx="${r*.6}" ry="${r*.8}" fill="none" stroke="${sh(col,.6)}" stroke-width="1.6"/>`);
+    if(o.hub)out.push(`<ellipse cx="${a}" cy="${b}" rx="${r*.32}" ry="${r*.42}" fill="${o.hub}" stroke="rgba(0,0,0,.3)" stroke-width=".6"/>`);
+    out.push(`<path d="M${a-2} ${b} h4 M${a} ${b-2.4} v4.8" stroke="#222" stroke-width="1.6"/>`);x0=Math.min(x0,a-r);x1=Math.max(x1,a+r+th);y0=Math.min(y0,b-r);y1=Math.max(y1,b+r+th)},
+   cable(pts,col){const p=pts.map(q=>P(...q));out.push(`<path d="M${p.map(q=>q.join(' ')).join(' L')}" fill="none" stroke="${col||'#2a2a2a'}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`)},
+   raw(s,bx){out.push(s);if(bx){x0=Math.min(x0,bx[0]);y0=Math.min(y0,bx[1]);x1=Math.max(x1,bx[2]);y1=Math.max(y1,bx[3])}},
+   P,
+   done(){const pad=4;return`<svg viewBox="${(x0-pad).toFixed(1)} ${(y0-pad).toFixed(1)} ${(x1-x0+2*pad).toFixed(1)} ${(y1-y0+2*pad).toFixed(1)}" aria-hidden="true" focusable="false">${out.join('')}</svg>`}};return D}
+
+ /* a kit module: black housing, dark board on top, white 3-pin port on the side */
+ const mod=(D,w,d)=>{w=w||4;d=d||3;D.box(0,0,0,w,d,.9,C.blk);D.box(.25,.25,.9,w-.5,d-.5,.12,C.pcb);D.box(-.45,d/2-.6,.2,.45,1.2,.5,C.white);[0,1,2].forEach(i=>{const [a,b]=D.P(-.45,d/2-.4+i*.4,.45);D.raw(`<circle cx="${a}" cy="${b}" r="1.3" fill="${['#222','#d33','#e6b800'][i]}"/>`)})};
+ const top=(D,x,y)=>D.P(x,y,1.02);
+ const circ=(D,x,y,r,fill,extra)=>{const [a,b]=top(D,x,y);D.raw(`<ellipse cx="${a}" cy="${b}" rx="${r}" ry="${r*.58}" fill="${fill}" stroke="rgba(0,0,0,.35)" stroke-width=".6" ${extra||''}/>`)};
+ const cylUp=(D,x,y,r,h,col)=>{const [a,b]=top(D,x,y),[c,d]=D.P(x,y,1.02+h);D.raw(`<path d="M${a-r} ${b} L${c-r} ${d} A${r} ${r*.58} 0 0 1 ${c+r} ${d} L${a+r} ${b} A${r} ${r*.58} 0 0 1 ${a-r} ${b}Z" fill="${sh(col,.75)}" stroke="rgba(0,0,0,.3)" stroke-width=".6"/><ellipse cx="${c}" cy="${d}" rx="${r}" ry="${r*.58}" fill="${sh(col,1.15)}" stroke="rgba(0,0,0,.3)" stroke-width=".6"/>`,[a-r,d-r,a+r,b+r])};
+ const cord=(D,pts,col,w)=>{const p=pts.map(q=>D.P(...q));D.raw(`<path d="M${p.map(q=>q.join(' ')).join(' L')}" fill="none" stroke="${col}" stroke-width="${w||3}" stroke-linecap="round" stroke-linejoin="round"/>`)};
+ const R={
+  'Uno Board':D=>{D.box(0,0,0,8,6,.8,C.blk);D.box(.3,.3,.8,7.4,5.4,.1,C.pcb);D.box(.6,.6,.9,6.8,.5,.3,C.yel);D.box(.6,4.9,.9,6.8,.5,.3,C.yel);D.box(3,2.2,.9,1.6,1.6,.25,'#111');[[1.2,2.3,C.red],[1.2,3.3,C.teal],[6.2,2.3,C.blue],[6.2,3.3,C.green]].forEach(([x,y,c])=>D.box(x,y,.9,.8,.8,.35,c));D.box(-.5,2.5,.2,.5,1.2,.5,C.silver)},
+  'USB Cable':D=>{D.box(0,0,0,1.6,.9,.5,C.silver);cord(D,[[0,.45,.25],[-2,0,.2],[-4,1.8,.2],[-2.5,3.8,.2],[-5,5,.2]],'#555',3.4);D.box(-6.4,4.6,0,1.4,.9,.5,'#333')},
+  '3-axis Magnetic':D=>{mod(D);D.box(1.5,1.1,1.02,1,1,.25,'#111');const [a,b]=top(D,2,1.6);D.raw(`<path d="M${a} ${b} l14 7" stroke="#e53935" stroke-width="2"/><path d="M${a} ${b} l-14 7" stroke="#2e9e4f" stroke-width="2"/><path d="M${a} ${b} v-16" stroke="#1e5bd8" stroke-width="2"/><text x="${a+15}" y="${b+12}" font-size="7" fill="#e53935" font-family="Arial">x</text><text x="${a-19}" y="${b+12}" font-size="7" fill="#2e9e4f" font-family="Arial">y</text><text x="${a+2}" y="${b-17}" font-size="7" fill="#1e5bd8" font-family="Arial">z</text>`,[a-20,b-24,a+20,b+12])},
+  '20cm Wires':D=>{cord(D,[[0,0,0],[3,1,0],[5,0,0]],'#222',4);D.box(-.8,-.3,0,.8,.6,.5,C.white);D.box(5,-.3,0,.8,.6,.5,C.white)},
+  '30cm Wires':D=>{cord(D,[[0,0,0],[3,1.2,0],[6,-.2,0],[8,.8,0]],'#222',4);D.box(-.8,-.3,0,.8,.6,.5,C.white);D.box(8,.5,0,.8,.6,.5,C.white)},
+  'Bar magnet':D=>{D.box(0,0,0,3,1.2,1,'#d32f2f');D.box(3,0,0,3,1.2,1,'#1e5bd8');const [a,b]=D.P(1.5,1.2,.5),[c,d]=D.P(4.5,1.2,.5);D.raw(`<text x="${a}" y="${b+3}" font-size="8" font-weight="700" fill="#fff" text-anchor="middle" font-family="Arial">N</text><text x="${c}" y="${d+3}" font-size="8" font-weight="700" fill="#fff" text-anchor="middle" font-family="Arial">S</text>`)},
+  'Batter Pack':D=>{D.box(0,0,0,5,3,1.4,C.blk);[0,1].forEach(i=>D.box(.6,.5+i*1.1,1.4,3.8,.8,.25,'#c9a227'));cord(D,[[5,1.5,.7],[7,1.2,.5],[8,2.8,.3]],'#d33',2.2)},
+  'Joystick':D=>{mod(D);cylUp(D,2,1.5,7,.5,'#222');cylUp(D,2,1.5,2,2,'#333');const [a,b]=D.P(2,1.5,3.1);D.raw(`<ellipse cx="${a}" cy="${b}" rx="6" ry="3.6" fill="#444" stroke="#111"/>`)},
+  'Button Module':D=>{mod(D);cylUp(D,2,1.5,6,.5,'#333');cylUp(D,2,1.5,4,.6,C.yel)},
+  'Remote':D=>{D.box(0,0,0,6,3,.5,'#222');for(let i=0;i<4;i++)for(let j=0;j<3;j++){const [a,b]=D.P(1+i*1.2,.6+j*.9,.5);D.raw(`<ellipse cx="${a}" cy="${b}" rx="2.6" ry="1.6" fill="${i===0&&j===1?'#d33':'#888'}"/>`)}},
+  'Potentiometer':D=>{mod(D);cylUp(D,2,1.5,5,.6,C.blue);cylUp(D,2,1.5,2.5,1.4,C.red)},
+  'IR Receiver':D=>{mod(D);D.box(1.3,1,1.02,1.2,1,1,'#111');const [a,b]=D.P(1.9,1,1.6);D.raw(`<ellipse cx="${a}" cy="${b}" rx="3" ry="3" fill="#333"/>`)},
+  'Rope':D=>{D.raw('<path d="M0 0 c20 -10 30 10 10 16 c-18 6 -24 -14 -4 -18 c16 -3 24 14 6 20 c-14 4 -10 14 8 12" fill="none" stroke="#2a2a2a" stroke-width="3"/>',[-12,-14,30,30])},
+  'Wheels':D=>{D.disc(0,0,15,'#222',{th:7,hub:'#bbb'})},
+  'Ultrasonic':D=>{mod(D,5,3);cylUp(D,1.4,1.5,6,1.2,C.silver);cylUp(D,3.6,1.5,6,1.2,C.silver)},
+  'Adapter':D=>{D.box(0,0,0,3,3,.9,C.blk);D.box(.3,.3,.9,2.4,2.4,.12,C.pcb);D.box(.6,.8,1.02,1.8,1.4,.5,C.yel);D.box(3,1,.2,.45,1,.5,C.white)},
+  'Tempurature Sensor':D=>{mod(D);D.box(1.6,1.2,1.02,.8,.6,.6,'#111');[0,1,2].forEach(i=>{const [a,b]=D.P(1.7+i*.3,1.2,1.3);D.raw(`<rect x="${a-.6}" y="${b}" width="1.2" height="5" fill="#bbb"/>`)})},
+  'Buzzer':D=>{mod(D);cylUp(D,2,1.5,6.5,.9,'#1a1a1a');circ(D,2,1.5,1.4,'#555')},
+  'LED':D=>{mod(D);cylUp(D,2,1.5,3,1,C.red);const [a,b]=D.P(2,1.5,2.02);D.raw(`<ellipse cx="${a}" cy="${b-1}" rx="3" ry="3.2" fill="#ff5a4a" stroke="rgba(0,0,0,.3)"/><ellipse cx="${a-1}" cy="${b-2.2}" rx="1" ry="1.2" fill="#fff" opacity=".8"/>`)},
+  'DC Motor':D=>{D.box(0,0,0,4,3,2.4,C.red);D.box(4,.9,.9,.8,1.2,1.2,'#a82c20');D.box(4.8,1.35,1.35,1.2,.3,.3,C.yel);D.box(.4,.4,2.4,1.2,1.2,.4,'#a82c20')},
+  'Servo Motor':D=>{D.box(0,0,0,4,2.2,2.6,'#7c848c');D.box(-.6,0,1.9,5.2,2.2,.25,'#7c848c');cylUp(D,1,1.1,5,.5,'#5c636a');const [a,b]=D.P(1,1.1,3.15);D.raw(`<path d="M${a-12} ${b} h24 M${a} ${b-6} v12" stroke="#f2f2f2" stroke-width="3" stroke-linecap="round"/>`)}};
+ const cache={};
+ return label=>{if(cache[label])return cache[label];const f=R[label];if(!f)return '';const D=make();f(D);return cache[label]=D.done()}})();
+
 const TRAY=[...BUILD.map(b=>({id:b.id,lab:b.tray})),...EXTRA.map(b=>({id:b[0],lab:b[1]}))].sort((a,b)=>a.lab.localeCompare(b.lab));
 function showParts(){BUILD.forEach((b,i)=>parts[b.id].visible=i<st.placed);if(typeof layout==='function')layout()}
 function bOpts(i){const b=BUILD[i];const idx=b.o.map((x,j)=>j);const r=i%idx.length;return idx.slice(r).concat(idx.slice(0,r))}
 function drawBuild(){const n=BUILD.length,c=st.placed;
  $('bSteps').innerHTML=BUILD.map((b,i)=>`<li class="${i<c?'dn':i===c?'cur':''}">${i<c?`${b.task} <span class="small">(${b.tray})</span>`:i===c?b.task:'<span class="small">…</span>'}</li>`).join('');
- $('tray').innerHTML=TRAY.map(p=>{const k=BUILD.findIndex(b=>b.id===p.id);return`<button type="button" class="btn ${k>=0&&k<c?'used':''} ${bSel===p.id?'sel':''}" data-part="${p.id}">${p.lab}</button>`}).join('');
+ $('tray').innerHTML=TRAY.map(p=>{const k=BUILD.findIndex(b=>b.id===p.id);return`<button type="button" class="btn ${k>=0&&k<c?'used':''} ${bSel===p.id?'sel':''}" data-part="${p.id}"><span class="pp">${PartPic(p.lab)}</span><span class="pl">${p.lab}</span></button>`}).join('');
  const q=$('bQ');if(bSel&&c<n){const b=BUILD[c];q.hidden=false;q.innerHTML=`<div class="q">${b.q}</div><div class="choices">${bOpts(c).map(j=>`<button type="button" class="btn" data-bo="${j}">${b.o[j]}</button>`).join('')}</div>`}else q.hidden=true;
  const man=$('bMan');if(man){const st0=BUILD[c];man.innerHTML=(c<n&&st0.pg&&typeof MAN!=='undefined')?st0.pg.map(k=>`<figure style="margin:6px 0"><img src="${MAN[k]}" alt="Kit installation steps, page ${k}" style="width:100%;border:1px solid var(--line);border-radius:10px;background:#fff"><figcaption class="small">Kit installation steps · page ${k}</figcaption></figure>`).join(''):''}
  hud(`<div class="h">Step <b>${Math.min(c+1,n)}</b> of ${n} · mistakes <b>${st.bMist||0}</b></div>`);
