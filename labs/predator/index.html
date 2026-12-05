@@ -1,0 +1,987 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>/* Britus sign-in gate: a lab opens only after signing in on the main page */(function(){try{var p=JSON.parse(localStorage.getItem("britusPass")||"null");if(sessionStorage.getItem("britusTeacher")||(localStorage.getItem("britusStudent")&&p&&Date.now()-p.t<36e6))return}catch(e){}location.replace("../../index.html?next="+encodeURIComponent(location.href))})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Predator Detector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a night field station. A 3D workbench and wildlife field with a detector panel, a trail of missions, then one mission card at a time. */
+:root{
+ --paper:#f3efe6;--card:#fffcf5;--ink:#221d17;--mute:#6b6255;--line:#e0d8c8;
+ --leaf:#3d342c;--leaf-2:#8a6d1f;--sprout:#f2c230;--soil:#6b4a2f;--mist:#3d97bd;--sun:#e8a23a;--warn:#c0442f;--ok:#2f7d43;
+ --lcd:#b9cf6e;--lcd-ink:#26331a;--code:#fbfaf4;--code-ink:#1f2a1d;--gut:#efe9db;--night:#11161d;
+ --f-head:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;--f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;--f-code:"JetBrains Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#15130f;--card:#1e1b16;--ink:#efe9dc;--mute:#b0a692;--line:#3a3428;--leaf:#f2c230;--leaf-2:#f2c230;--sprout:#f2c230;--soil:#b08a63;--mist:#6cc0e3;--sun:#f2bb5c;--warn:#ff8a73;--ok:#7fd193;--code:#12110d;--code-ink:#e4dccb;--gut:#26221b;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#15130f;--card:#1e1b16;--ink:#efe9dc;--mute:#b0a692;--line:#3a3428;--leaf:#f2c230;--leaf-2:#f2c230;--sprout:#f2c230;--soil:#b08a63;--mist:#6cc0e3;--sun:#f2bb5c;--warn:#ff8a73;--ok:#7fd193;--code:#12110d;--code-ink:#e4dccb;--gut:#26221b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 var(--f-body)}
+a{color:var(--leaf)}
+.wrap{max-width:1320px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{background:#2a241d;color:#fff;border-bottom:4px solid #f2c230}
+header.top .wrap{display:flex;align-items:center;gap:14px;padding-block:10px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font:800 20px var(--f-head)}
+.logo small{display:block;font:400 13px var(--f-body);opacity:.85}
+.top .sp{flex:1}.top a,.top button{color:#fff;background:#ffffff1f;border:1px solid #ffffff40;border-radius:999px;padding:6px 14px;font:700 14px var(--f-body);text-decoration:none;cursor:pointer}
+/* stage */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;padding-block:14px}
+@media (max-width:980px){.stage{grid-template-columns:1fr}}
+.view{position:relative;border-radius:18px;overflow:hidden;background:#11161d;min-height:430px;border:1px solid var(--line)}
+.view canvas{display:block;width:100%;height:100%;min-height:430px;cursor:grab}
+.view .vbar{position:absolute;left:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 12px;font:700 13px var(--f-body);cursor:pointer}
+.chipb.on{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--leaf);color:#fff;border-radius:999px;padding:6px 16px;font-weight:700;box-shadow:0 6px 18px #0003;max-width:90%;text-align:center}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel h3{margin:0;font:800 15px var(--f-head);letter-spacing:.02em;text-transform:uppercase;color:var(--mute)}
+.lcd{background:#1f3b7a;border-radius:12px;padding:10px}
+.lcd .scr{background:var(--lcd);color:var(--lcd-ink);border-radius:6px;padding:8px 10px;font:600 15px/1.35 var(--f-code);white-space:pre;min-height:5.6em;box-shadow:inset 0 0 0 2px #0002;overflow:hidden}
+.lcd small{display:block;color:#cfe0ff;font:600 11px var(--f-code);margin-bottom:4px;letter-spacing:.08em}
+.gauge{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:14px}
+.gauge .bar{position:relative;height:12px;border-radius:999px;background:var(--gut);overflow:hidden}
+.gauge .band{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--sprout) 45%,transparent)}
+.gauge .dot{position:absolute;top:-2px;width:4px;height:16px;border-radius:2px;background:var(--ink)}
+.gauge b{font:700 15px var(--f-code);font-variant-numeric:tabular-nums}
+.ctrls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tog{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--paper);cursor:pointer;font:700 14px var(--f-body);color:var(--ink);text-align:left}
+.tog.on{border-color:var(--leaf);background:color-mix(in srgb,var(--sprout) 22%,var(--card))}
+.ideal{font-weight:700;border-radius:10px;padding:8px 10px;text-align:center}
+.ideal.yes{background:color-mix(in srgb,var(--sprout) 30%,var(--card));color:var(--ok)}.ideal.no{background:color-mix(in srgb,var(--warn) 14%,var(--card));color:var(--warn)}
+/* growth path */
+.path{display:flex;gap:6px;overflow-x:auto;padding-block:4px 10px;scrollbar-width:thin}
+.path button{flex:none;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:7px 11px;font:700 13.5px var(--f-body);cursor:pointer;white-space:nowrap}
+.path button .s{font-size:16px}.path button.on{background:var(--leaf);border-color:var(--leaf);color:#fff}.path button.dn:not(.on){border-color:var(--sprout)}
+.path button.dn .s::after{content:" ✓";font-size:12px}
+/* mission */
+main{padding-block:4px 40px}
+.mission{display:none}.mission.on{display:block}
+.mcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 22px}
+.kick{font:700 12.5px var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--leaf-2)}
+h2{font:800 clamp(24px,3vw,32px)/1.15 var(--f-head);margin:4px 0 8px;text-wrap:balance}
+h4{font:800 17px var(--f-head);margin:18px 0 6px}
+.lead{color:var(--mute);max-width:75ch;margin:0 0 10px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media (max-width:860px){.cols{grid-template-columns:1fr}}
+.note{border-left:4px solid var(--sprout);background:color-mix(in srgb,var(--sprout) 10%,var(--card));padding:10px 14px;border-radius:0 12px 12px 0;margin:10px 0}
+.note.book::before{content:"📗 Book";display:block;font:700 12px var(--f-body);letter-spacing:.1em;color:var(--leaf-2);text-transform:uppercase;margin-bottom:2px}
+figure{margin:0}figure img{width:100%;border-radius:12px;border:1px solid var(--line);display:block}figcaption{font-size:13px;color:var(--mute);margin-top:4px}
+table.voc{width:100%;border-collapse:collapse;font-size:15px}table.voc td{border-top:1px solid var(--line);padding:7px 8px;vertical-align:top}table.voc td:first-child{font-weight:700;white-space:nowrap;color:var(--leaf)}
+.q{font-weight:700;margin:14px 0 6px}
+.choices{display:flex;flex-wrap:wrap;gap:8px}
+.choices button,.opt{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 12px;font:15px var(--f-body);cursor:pointer;text-align:left}
+.choices button:hover,.opt:hover{border-color:var(--leaf-2)}
+.choices button.right,.opt.on{border-color:var(--ok);background:color-mix(in srgb,var(--sprout) 22%,var(--card))}.choices button.wrong{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--card))}
+.fb{font-size:14.5px;margin-top:4px;min-height:1.2em}.fb.ok{color:var(--ok)}.fb.bad{color:var(--warn)}
+.msg{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--gut);font-size:15px}.msg:empty{display:none}.msg.ok{background:color-mix(in srgb,var(--sprout) 25%,var(--card));color:var(--ok)}.msg.bad{background:color-mix(in srgb,var(--warn) 12%,var(--card));color:var(--warn)}
+.next{margin-top:18px;display:flex;justify-content:flex-end}
+.btn{border:0;background:var(--leaf);color:#fff;border-radius:12px;padding:10px 18px;font:700 15px var(--f-body);cursor:pointer}.btn:disabled{opacity:.45;cursor:not-allowed}.btn.ghost{background:transparent;color:var(--leaf);border:1.5px solid var(--leaf)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.tray button{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:10px;font:700 14px var(--f-body);color:var(--ink);cursor:pointer;text-align:left}
+.tray button.ok{border-color:var(--ok);background:color-mix(in srgb,var(--sprout) 22%,var(--card))}.tray button.bad{border-color:var(--warn);opacity:.6}
+.wrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--line)}
+.wrow .wl{min-width:190px;font-weight:700;display:flex;align-items:center;gap:8px}.wrow .sw{width:14px;height:14px;border-radius:4px;border:1px solid #0003}
+.wrow .opt{padding:5px 10px;font-size:14px}.wrow.done .wl::after{content:"✔";color:var(--ok)}
+.tasks{display:grid;gap:8px;margin:10px 0}
+.task{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--paper)}
+.task .ck{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:800;color:#fff}.task.ok .ck{background:var(--ok);border-color:var(--ok)}
+.task b{display:block}.task small{color:var(--mute)}
+/* Thonny */
+.thonny{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--code);margin-top:12px}
+.th-bar{display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--gut);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.th-bar button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:4px 10px;font:700 13px var(--f-body);cursor:pointer}
+.th-bar .run{background:#2f8a3e;color:#fff;border-color:#2f8a3e}.th-bar .stop{background:#c0442f;color:#fff;border-color:#c0442f}.th-bar .sp{flex:1}
+.th-main{display:grid;grid-template-columns:220px minmax(0,1fr)}
+@media (max-width:700px){.th-main{grid-template-columns:1fr}}
+.th-files{min-width:0;overflow:hidden;border-right:1px solid var(--line);padding:8px;font-size:13.5px;background:var(--card)}.th-files h5{margin:6px 0 4px;font:700 12px var(--f-body);color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.th-files .f{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:3px 4px;border-radius:6px;font:13px var(--f-code);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.th-files .f:hover{background:var(--gut)}
+.th-tabs{display:flex;gap:2px;background:var(--gut);padding:4px 4px 0;overflow-x:auto}.th-tabs button{border:1px solid var(--line);border-bottom:0;background:var(--card);color:var(--mute);border-radius:8px 8px 0 0;padding:4px 10px;font:12.5px var(--f-code);cursor:pointer;white-space:nowrap}.th-tabs button.on{color:var(--ink);background:var(--code)}
+.ed{display:grid;grid-template-columns:36px minmax(0,1fr);max-height:380px;overflow:auto;font:13.5px/1.55 var(--f-code)}
+.gut{background:var(--gut);color:var(--mute);text-align:right;padding:8px 6px;white-space:pre;user-select:none}
+.edw{position:relative}.edw pre,.edw textarea{margin:0;padding:8px 10px;font:inherit;white-space:pre;overflow:hidden;tab-size:4}
+.edw pre{color:var(--code-ink);pointer-events:none}.edw textarea{position:absolute;inset:0;width:100%;height:100%;border:0;resize:none;background:transparent;color:transparent;caret-color:var(--ink);outline:none}
+.k{color:#a43b8b}.s{color:#2f7d43}.c{color:#8a8f80;font-style:italic}.m{color:#b5651d}.fn{color:#2c64b0}.errl{background:#ffd5cc;display:inline-block;min-width:100%}
+.shell{border-top:1px solid var(--line)}.shell .h{display:flex;justify-content:space-between;align-items:center;padding:4px 10px;background:var(--gut);font:700 12.5px var(--f-body);color:var(--mute)}
+.shell pre{margin:0;padding:8px 10px;height:150px;overflow:auto;font:12.5px/1.45 var(--f-code);color:var(--code-ink);white-space:pre-wrap}
+.shell .er{color:var(--warn)}.shell .dim{color:var(--mute)}
+.th-status{display:flex;justify-content:flex-end;padding:5px 8px;background:var(--gut);border-top:1px solid var(--line)}.th-status select{font:12.5px var(--f-body);border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:3px 6px;max-width:100%}
+.menu{position:absolute;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0003;display:flex;flex-direction:column;padding:4px}.menu button{border:0;background:none;text-align:left;padding:6px 12px;font:14px var(--f-body);color:var(--ink);cursor:pointer;border-radius:6px}.menu button:hover{background:var(--gut)}
+details.book summary{cursor:pointer;color:var(--leaf);font-weight:700;margin-top:6px}details.book pre{font:12.5px/1.5 var(--f-code);background:var(--gut);padding:10px;border-radius:10px;overflow:auto;user-select:none}
+.inp{font:inherit;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.ftab{border-collapse:collapse}.ftab td,.ftab th{border:1px solid var(--line);padding:4px 8px;text-align:center}.ftab input{width:70px;font:inherit;padding:4px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+.faces{display:flex;gap:6px;flex-wrap:wrap}.faces button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-size:22px;cursor:pointer}.faces button.on{border-color:var(--leaf);background:color-mix(in srgb,var(--sprout) 30%,var(--card))}
+.rrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+@media (max-width:620px){.rrow{grid-template-columns:1fr}}
+.ch{border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0;background:var(--paper)}.ch.won{border-color:var(--sprout)}.ch h4{margin:0 0 4px;display:flex;align-items:center;gap:8px}.star{color:var(--sun);font-size:20px}
+.dcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.dcard{border:1.5px solid var(--line);border-radius:14px;padding:12px;background:var(--paper);cursor:pointer;text-align:left;font:inherit;color:inherit}.dcard.on{border-color:var(--leaf)}.dcard b{font:800 16px var(--f-head)}.dcard small{display:block;color:var(--mute);font-family:var(--f-code)}
+#fin img{width:100%;max-width:520px;border-radius:12px;border:1px solid var(--line)}
+footer{text-align:center;color:var(--mute);font-size:13px;padding:20px 0 30px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* project 2 */
+.orbbox{display:flex;align-items:center;gap:14px;background:#14181e;border-radius:14px;padding:12px;color:#f3efe6}
+.orb{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff22,#0000 60%),#2b2f36;box-shadow:0 0 0 3px #ffffff14 inset;flex:none;transition:background .08s,box-shadow .08s}
+.orbbox b{display:block;font:800 18px var(--f-head)}.orbbox small{font:600 12.5px var(--f-code);color:#c9c1b0}
+#scope{width:100%;height:auto;background:#14181e;border-radius:12px;display:block}
+.sig{display:flex;justify-content:space-between;font:700 13.5px var(--f-body);color:var(--mute)}
+.sig i{display:inline-block;width:11px;height:11px;border-radius:50%;background:#2a4a2a;margin-left:6px;vertical-align:-1px;box-shadow:0 0 0 2px #0002}
+.sig i.on{background:#3dff6e;box-shadow:0 0 10px #3dff6e}
+.hint{color:var(--mute);font-size:12.5px}
+.tog:disabled{opacity:.5;cursor:not-allowed}
+.fig2{margin:14px 0 8px}.fig2 svg{width:100%;height:auto;display:block;border-radius:18px;font-family:var(--f-body)}
+.terms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0}
+@media (max-width:860px){.terms{grid-template-columns:1fr}}
+.terms div{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14.5px;line-height:1.45}
+.terms b{display:block;font:800 16px var(--f-head);margin-bottom:2px}
+.mixer{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:center;margin-top:8px}
+@media (max-width:860px){.mixer{grid-template-columns:1fr}}
+.mixer svg{width:100%;height:auto;border-radius:18px;background:#0f1216}
+.mpanel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:10px}
+.mrow{display:grid;grid-template-columns:70px 1fr 48px;gap:10px;align-items:center;font-weight:700}
+.mrow input{width:100%;height:26px}
+.swatch{display:flex;align-items:center;gap:12px}.swatch i{width:54px;height:54px;border-radius:14px;border:1px solid var(--line);flex:none}
+.swatch b{font:800 18px var(--f-head);display:block}.swatch code{font:600 13px var(--f-code);color:var(--mute)}
+.presets{display:flex;flex-wrap:wrap;gap:6px}.presets button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 10px;font:700 13px var(--f-body);cursor:pointer;display:flex;gap:6px;align-items:center}.presets i{width:12px;height:12px;border-radius:50%;border:1px solid #0003}
+.trial{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:8px 0}
+.trial div{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px}
+.trial b{font:800 26px var(--f-head);display:block}.trial .bar{height:10px;border-radius:999px;background:var(--gut);overflow:hidden;margin-top:6px}.trial .bar i{display:block;height:100%;background:var(--warn)}
+.stick{display:flex;gap:12px;flex-wrap:wrap}.stick button{width:64px;height:64px;border-radius:50%;border:2px dashed var(--line);background:var(--card);font-size:28px;cursor:pointer;opacity:.45}.stick button.on{opacity:1;border-style:solid;border-color:var(--sprout);background:color-mix(in srgb,var(--sprout) 20%,var(--card))}
+
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+ <div class="logo"><span aria-hidden="true">🐾</span><div>Predator Detector<small>Grade 11 · Project 2 · Raspberry Pi Pico</small></div></div>
+ <span class="sp"></span><a href="../../index.html">← My projects</a><button id="snd" type="button" aria-pressed="true">🔊 Sound</button>
+</div></header>
+<div class="wrap">
+ <section class="stage" aria-label="Field station">
+  <div class="view"><canvas id="cv" aria-label="3D workbench with a Raspberry Pi Pico on its prototype shield, a PIR motion sensor and an RGB LED, next to a wildlife field at night where animals walk past the detector. Drag to turn, scroll to zoom."></canvas>
+   <div class="toast" id="toast" hidden></div>
+   <div class="vbar" role="group" aria-label="Camera"><button class="chipb on" data-v="bench" type="button">Workbench</button><button class="chipb" data-v="top" type="button">Top</button><button class="chipb" data-v="led" type="button">RGB LED</button><button class="chipb" data-v="field" type="button">Field at night</button></div></div>
+  <aside class="panel" aria-label="Detector">
+   <h3>RGB LED</h3>
+   <div class="orbbox"><div class="orb" id="orb"></div><div><b id="orbName">Off</b><small id="orbVal">R 0 · G 0 · B 0</small></div></div>
+   <h3>PIR signal</h3>
+   <canvas id="scope" width="600" height="110" aria-label="PIR output over the last 10 seconds"></canvas>
+   <div class="sig"><span>Pico LED <i id="pled"></i></span><span id="pirTxt">PIR: no power</span></div>
+   <h3>Test the sensor</h3>
+   <div class="ctrls"><button class="tog" data-act="hand" type="button">👋 Wave a hand</button><button class="tog" data-act="coyote" type="button">🐺 Coyote</button><button class="tog" data-act="cat" type="button">🐈 House cat</button><button class="tog" data-act="rabbit" type="button">🐇 Rabbit</button></div>
+   <small class="hint">The PIR needs 2–3 seconds to respond, like the real sensor.</small>
+  </aside>
+ </section>
+ <nav class="path" id="path" aria-label="Project steps"></nav>
+</div>
+<main class="wrap" id="main"></main>
+<footer>Britus Education · Virtual STEM Lab · Grade 11 · © 2026 Fatma Alruffai<br>Raspberry Pi and Pico are trademarks of Raspberry Pi Ltd. 3D models drawn for teaching.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+
+/* ===== Tiny MicroPython interpreter for the virtual Pico (subset, generator based) ===== */
+const PyLite=(()=>{
+class PyErr extends Error{constructor(type,msg,line){super(msg);this.type=type;this.line=line}}
+const KW=new Set(['and','or','not','if','elif','else','while','for','in','break','continue','pass','True','False','None','import','from','as','try','except','finally','def','return','is','global']);
+/* ---------- tokenizer ---------- */
+function tokenize(src){const lines=src.replace(/\t/g,'    ').split('\n');const out=[];const ind=[0];let paren=0;
+ for(let ln=0;ln<lines.length;ln++){let s=lines[ln];let i=0;
+  if(paren===0){if(/^\s*(#.*)?$/.test(s))continue;const m=s.match(/^ */)[0].length;
+   if(m>ind[ind.length-1]){ind.push(m);out.push({t:'INDENT',l:ln+1})}else{while(m<ind[ind.length-1]){ind.pop();out.push({t:'DEDENT',l:ln+1})}if(m!==ind[ind.length-1])throw new PyErr('IndentationError','unindent does not match any outer indentation level',ln+1)}i=m}
+  while(i<s.length){const c=s[i];
+   if(c===' '){i++;continue}if(c==='#')break;
+   let m;const rest=s.slice(i);
+   if((m=rest.match(/^0[xX][0-9a-fA-F]+/))){out.push({t:'NUM',v:parseInt(m[0],16),isf:false,l:ln+1});i+=m[0].length;continue}
+   if((m=rest.match(/^(\d+\.\d*|\.\d+|\d+)([eE][-+]?\d+)?/))){out.push({t:'NUM',v:parseFloat(m[0]),isf:/[.eE]/.test(m[0]),l:ln+1});i+=m[0].length;continue}
+   if((m=rest.match(/^0[xX][0-9a-fA-F]+/))){out.push({t:'NUM',v:parseInt(m[0],16),l:ln+1});i+=m[0].length;continue}
+   if((m=rest.match(/^[fF]?("([^"\\]|\\.)*"|'([^'\\]|\\.)*')/))){const f=/^[fF]/.test(m[0]);const raw=m[0].slice(f?2:1,-1).replace(/\\n/g,'\n').replace(/\\t/g,'\t').replace(/\\(["'\\])/g,'$1');out.push({t:f?'FSTR':'STR',v:raw,l:ln+1});i+=m[0].length;continue}
+   if(/^["']/.test(rest))throw new PyErr('SyntaxError','unterminated string',ln+1);
+   if((m=rest.match(/^[A-Za-z_][A-Za-z_0-9]*/))){out.push({t:KW.has(m[0])?'KW':'NAME',v:m[0],l:ln+1});i+=m[0].length;continue}
+   if((m=rest.match(/^(\*\*|\/\/|==|!=|<=|>=|\+=|-=|\*=|\/=|[-+*\/%<>=(),.:\[\]])/))){const v=m[0];if('(['.includes(v))paren++;if(')]'.includes(v))paren--;out.push({t:'OP',v,l:ln+1});i+=v.length;continue}
+   throw new PyErr('SyntaxError',`invalid character '${c}'`,ln+1)}
+  if(paren===0)out.push({t:'NL',l:ln+1})}
+ while(ind.length>1){ind.pop();out.push({t:'DEDENT',l:lines.length})}out.push({t:'EOF',l:lines.length});return out}
+/* ---------- parser ---------- */
+function parse(src){const T=tokenize(src);let p=0;const pk=()=>T[p],nx=()=>T[p++];
+ const is=(t,v)=>T[p].t===t&&(v===undefined||T[p].v===v);
+ const ex=(t,v)=>{if(!is(t,v)){const k=T[p];throw new PyErr('SyntaxError',v?`expected '${v}'`:'invalid syntax',k.l)}return nx()};
+ function block(){ex('OP',':');if(!is('NL')){const s=simple();return[s]}ex('NL');if(!is('INDENT'))throw new PyErr('IndentationError','expected an indented block',pk().l);nx();const b=[];while(!is('DEDENT')&&!is('EOF'))b.push(stmt());if(is('DEDENT'))nx();return b}
+ function stmt(){const t=pk();
+  if(is('KW','while')){nx();const c=expr();return{k:'while',c,b:block(),l:t.l}}
+  if(is('KW','for')){nx();const v=ex('NAME').v;ex('KW','in');const it=expr();return{k:'for',v,it,b:block(),l:t.l}}
+  if(is('KW','if')){nx();const c=expr();const b=block();const node={k:'if',c,b,e:null,l:t.l};let cur=node;
+   while(is('KW','elif')){nx();const c2=expr();const b2=block();const n2={k:'if',c:c2,b:b2,e:null,l:t.l};cur.e=[n2];cur=n2}
+   if(is('KW','else')){nx();cur.e=block()}return node}
+  if(is('KW','try')){nx();const b=block();let h=[],nm=null,fin=null;if(is('KW','except')){nx();if(is('NAME')){nx();if(is('KW','as')){nx();nm=ex('NAME').v}}h=block()}if(is('KW','finally')){nx();fin=block()}return{k:'try',b,h,nm,fin,l:t.l}}
+  if(is('KW','def')){nx();const n=ex('NAME').v;ex('OP','(');const ps=[];while(!is('OP',')')){ps.push(ex('NAME').v);if(is('OP',','))nx()}nx();return{k:'def',n,ps,b:block(),l:t.l}}
+  const s=simple();return s}
+ function simple(){const t=pk();let s;
+  if(is('KW','pass')){nx();s={k:'pass',l:t.l}}
+  else if(is('KW','break')){nx();s={k:'break',l:t.l}}
+  else if(is('KW','continue')){nx();s={k:'continue',l:t.l}}
+  else if(is('KW','global')){nx();const ns=[ex('NAME').v];while(is('OP',',')){nx();ns.push(ex('NAME').v)}s={k:'global',ns,l:t.l}}
+  else if(is('KW','return')){nx();s={k:'return',v:is('NL')?null:expr(),l:t.l}}
+  else if(is('KW','import')){nx();const ms=[];do{if(is('OP',','))nx();let n=ex('NAME').v;let as=n;if(is('KW','as')){nx();as=ex('NAME').v}ms.push([n,as])}while(is('OP',','));s={k:'import',ms,l:t.l}}
+  else if(is('KW','from')){nx();const m=ex('NAME').v;ex('KW','import');const ns=[];if(is('OP','*')){nx();ns.push(['*','*'])}else do{if(is('OP',','))nx();const n=ex('NAME').v;let as=n;if(is('KW','as')){nx();as=ex('NAME').v}ns.push([n,as])}while(is('OP',','));s={k:'from',m,ns,l:t.l}}
+  else{const e=expr();
+   if(is('OP','=')){nx();const v=expr();s={k:'assign',tg:e,v,l:t.l}}
+   else if(is('OP','+=')||is('OP','-=')||is('OP','*=')||is('OP','/=')){const op=nx().v[0];const v=expr();s={k:'aug',tg:e,op,v,l:t.l}}
+   else s={k:'expr',e,l:t.l}}
+  if(!is('NL')&&!is('EOF')&&!is('DEDENT'))throw new PyErr('SyntaxError','invalid syntax',pk().l);if(is('NL'))nx();return s}
+ function expr(){return or_()}
+ function or_(){let a=and_();while(is('KW','or')){nx();a={k:'or',a,b:and_()}}return a}
+ function and_(){let a=not_();while(is('KW','and')){nx();a={k:'and',a,b:not_()}}return a}
+ function not_(){if(is('KW','not')){nx();return{k:'not',a:not_()}}return cmp()}
+ function cmp(){let a=add();const ops=[];while(['<','>','==','!=','<=','>='].some(o=>is('OP',o))||is('KW','in')||is('KW','is')){let o=nx().v;if(o==='is'&&is('KW','not')){nx();o='is not'}ops.push([o,add()])}return ops.length?{k:'cmp',a,ops}:a}
+ function add(){let a=mul();while(is('OP','+')||is('OP','-')){const o=nx().v;a={k:'bin',o,a,b:mul()}}return a}
+ function mul(){let a=un();while(is('OP','*')||is('OP','/')||is('OP','//')||is('OP','%')){const o=nx().v;a={k:'bin',o,a,b:un()}}return a}
+ function un(){if(is('OP','-')){nx();return{k:'neg',a:un()}}if(is('OP','+')){nx();return un()}return pow_()}
+ function pow_(){const a=post();if(is('OP','**')){nx();return{k:'bin',o:'**',a,b:un()}}return a}
+ function post(){let a=atom();for(;;){if(is('OP','.')){nx();const n=ex('NAME').v;a={k:'attr',o:a,n,l:T[p-1].l}}else if(is('OP','(')){nx();const args=[];const kw={};while(!is('OP',')')){if(is('NAME')&&T[p+1].t==='OP'&&T[p+1].v==='='){const n=nx().v;nx();kw[n]=expr()}else args.push(expr());if(is('OP',','))nx();else if(!is('OP',')'))throw new PyErr('SyntaxError','invalid syntax',pk().l)}nx();a={k:'call',f:a,args,kw,l:T[p-1].l}}else if(is('OP','[')){nx();const i=expr();ex('OP',']');a={k:'idx',o:a,i}}else break}return a}
+ function atom(){const t=pk();
+  if(is('NUM')){nx();return{k:'num',v:t.v,isf:t.isf}}if(is('STR')){nx();let v=t.v;while(is('STR'))v+=nx().v;return{k:'str',v}}if(is('FSTR')){nx();return{k:'fstr',v:t.v,l:t.l}}
+  if(is('KW','True')){nx();return{k:'c',v:true}}if(is('KW','False')){nx();return{k:'c',v:false}}if(is('KW','None')){nx();return{k:'c',v:null}}
+  if(is('NAME')){nx();return{k:'name',n:t.v,l:t.l}}
+  if(is('OP','(')){nx();if(is('OP',')')){nx();return{k:'tuple',items:[]}}const e=expr();if(is('OP',',')){const items=[e];while(is('OP',',')){nx();if(is('OP',')'))break;items.push(expr())}ex('OP',')');return{k:'tuple',items}}ex('OP',')');return e}
+  if(is('OP','[')){nx();const items=[];while(!is('OP',']')){items.push(expr());if(is('OP',','))nx()}nx();return{k:'list',items}}
+  throw new PyErr('SyntaxError','invalid syntax',t.l)}
+ const prog=[];while(!is('EOF')){if(is('NL')){nx();continue}if(is('INDENT'))throw new PyErr('IndentationError','unexpected indent',pk().l);if(is('DEDENT')){nx();continue}prog.push(stmt())}return prog}
+/* ---------- runtime ---------- */
+class Fl{constructor(v){this.v=v}}/* float marker for printing 2.0 */
+const num=x=>x instanceof Fl?x.v:x;
+function isF(x){return x instanceof Fl}
+function mk(v,f){return f&&Number.isFinite(v)?new Fl(v):v}
+function repr(x){x=x instanceof Fl?x:x;if(x===null||x===undefined)return'None';if(x===true)return'True';if(x===false)return'False';if(x instanceof Fl){const v=x.v;return Number.isInteger(v)?v.toFixed(1):String(+v.toPrecision(15))}
+ if(typeof x==='number')return String(x);if(typeof x==='string')return x;if(Array.isArray(x))return'['+x.map(r2).join(', ')+']';if(x&&x.__tuple)return'('+x.items.map(r2).join(', ')+(x.items.length===1?',':'')+')';if(x&&x.__repr)return x.__repr;if(typeof x==='function'||x&&x.__fn)return'<function>';return'<object>'}
+function r2(x){return typeof x==='string'?"'"+x+"'":repr(x)}
+function tname(x){if(x===null)return'NoneType';if(typeof x==='boolean')return'bool';if(x instanceof Fl)return'float';if(typeof x==='number')return'int';if(typeof x==='string')return'str';if(Array.isArray(x))return'list';if(x&&x.__tuple)return'tuple';return(x&&x.__type)||'object'}
+function truthy(x){x=num(x);return!(x===null||x===false||x===0||x===''||(Array.isArray(x)&&!x.length))}
+function pyfmt(fmt,args,l){args=args&&args.__tuple?args.items:[args];let k=0;return fmt.replace(/%(-?\d*)(?:\.(\d+))?([dfsi%])/g,(m,w,pr,t)=>{if(t==='%')return'%';const a=args[k++];if(a===undefined)throw new PyErr('TypeError','not enough arguments for format string',l);let s;
+ if(t==='d'||t==='i'){if(typeof num(a)!=='number')throw new PyErr('TypeError','%d format: a number is required, not '+tname(a),l);s=String(Math.trunc(num(a)))}else if(t==='f')s=num(a).toFixed(pr===undefined?6:+pr);else s=repr(a);
+ const W=Math.abs(+w||0);return w&&w[0]==='-'?s.padEnd(W):s.padStart(W)})}
+function binop(o,a,b,l){const fa=isF(a)||isF(b);const A=num(a),B=num(b);
+ if(o==='+'){if(typeof A==='string'&&typeof B==='string')return A+B;if(Array.isArray(A)&&Array.isArray(B))return A.concat(B);if(typeof A==='number'&&typeof B==='number')return mk(A+B,fa);throw new PyErr('TypeError',`unsupported types for +: '${tname(a)}', '${tname(b)}'`,l)}
+ if(o==='%'&&typeof A==='string')return pyfmt(A,b,l);
+ if(o==='*'&&typeof A==='string'&&typeof B==='number')return A.repeat(B);
+ if(typeof A!=='number'||typeof B!=='number')throw new PyErr('TypeError',`unsupported types for ${o}: '${tname(a)}', '${tname(b)}'`,l);
+ if((o==='/'||o==='//'||o==='%')&&B===0)throw new PyErr('ZeroDivisionError','divide by zero',l);
+ if(o==='-')return mk(A-B,fa);if(o==='*')return mk(A*B,fa);if(o==='/')return new Fl(A/B);if(o==='//')return mk(Math.floor(A/B),fa);if(o==='%')return mk(((A%B)+B)%B,fa);if(o==='**')return mk(Math.pow(A,B),fa||B<0)}
+function cmpop(o,a,b){const A=num(a),B=num(b);switch(o){case'<':return A<B;case'>':return A>B;case'<=':return A<=B;case'>=':return A>=B;case'==':return A===B||(A&&B&&repr(a)===repr(b)&&typeof A==='object');case'!=':return!(A===B);case'in':return Array.isArray(B)?B.some(x=>num(x)===A):typeof B==='string'?B.includes(A):false;case'is':return A===B;case'is not':return A!==B}}
+class Brk{}class Cont{}class Ret{constructor(v){this.v=v}}
+/* run: returns a generator; ctx = {modules, print, sleep handled via yield} */
+function* run(src,ctx){const prog=parse(src);const G=Object.create(null);
+ const B={hex:{__fn:a=>'0x'+Math.trunc(num(a[0])).toString(16)},sum:{__fn:a=>a[0].map(num).reduce((x,y)=>x+y,0)},print:{__fn:(args,kw)=>{ctx.print(args.map(repr).join(kw.sep!==undefined?kw.sep:' ')+(kw.end!==undefined?kw.end:'\n'))}},
+  range:{__fn:args=>{const a=args.map(num);let s=0,e,st=1;if(a.length===1)e=a[0];else{s=a[0];e=a[1];if(a.length>2)st=a[2]}if(st===0)throw new PyErr('ValueError','arg 3 must not be zero');const r=[];if(st>0)for(let i=s;i<e;i+=st)r.push(i);else for(let i=s;i>e;i+=st)r.push(i);if(r.length>100000)throw new PyErr('MemoryError','range too big');return r}},
+  str:{__fn:a=>repr(a[0])},int:{__fn:a=>{const v=num(a[0]);if(typeof v==='string'){const n=parseInt(v,10);if(isNaN(n))throw new PyErr('ValueError',`invalid syntax for integer with base 10: '${v}'`);return n}return Math.trunc(v)}},
+  float:{__fn:a=>new Fl(parseFloat(num(a[0])))},round:{__fn:a=>{const v=num(a[0]);if(a.length>1){const p=Math.pow(10,num(a[1]));return new Fl(Math.round(v*p)/p)}return Math.round(v)}},abs:{__fn:a=>mk(Math.abs(num(a[0])),isF(a[0]))},len:{__fn:a=>{const x=a[0];return x&&x.__tuple?x.items.length:x.length}},
+  min:{__fn:a=>Math.min(...(a.length===1?a[0]:a).map(num))},max:{__fn:a=>Math.max(...(a.length===1?a[0]:a).map(num))},
+  input:{__fn:()=>{throw new PyErr('OSError','input() is not available in this lab')}}};
+ const look=(n,l,L)=>{if(L&&n in L)return L[n];if(n in G)return G[n];if(n in B)return B[n];throw new PyErr('NameError',`name '${n}' isn't defined`,l)};
+ let steps=0;
+ function ev(e,L){switch(e.k){
+  case'num':return e.isf?new Fl(e.v):e.v;case'str':return e.v;case'c':return e.v;
+  case'fstr':return e.v.replace(/\{([^}:]+)(?::([^}]*))?\}/g,(m,x,f)=>{const v=ev(parse(x+'\n')[0].e,L);if(f){const mm=f.match(/^\.(\d+)f$/);if(mm)return num(v).toFixed(+mm[1])}return repr(v)});
+  case'name':return look(e.n,e.l,L);
+  case'tuple':return{__tuple:true,items:e.items.map(i=>ev(i,L))};case'list':return e.items.map(i=>ev(i,L));
+  case'or':{const a=ev(e.a,L);return truthy(a)?a:ev(e.b,L)}case'and':{const a=ev(e.a,L);return truthy(a)?ev(e.b,L):a}case'not':return!truthy(ev(e.a,L));
+  case'neg':{const a=ev(e.a,L);return mk(-num(a),isF(a))}
+  case'bin':return binop(e.o,ev(e.a,L),ev(e.b,L),e.l);
+  case'cmp':{let a=ev(e.a,L);for(const[o,x]of e.ops){const b=ev(x,L);if(!cmpop(o,a,b))return false;a=b}return true}
+  case'attr':{const o=ev(e.o,L);if(o===null||o===undefined)throw new PyErr('AttributeError',`'NoneType' object has no attribute '${e.n}'`,e.l);if(o&&o.__attrs&&e.n in o.__attrs)return o.__attrs[e.n];if(typeof num(o)==='string'){const s=num(o);const SM={upper:{__fn:()=>s.toUpperCase()},lower:{__fn:()=>s.toLowerCase()},strip:{__fn:()=>s.trim()},format:{__fn:a=>{let k=0;return s.replace(/\{(:[^}]*)?\}/g,(m,f)=>{const v=a[k++];if(f){const mm=f.match(/^:\.(\d+)f$/);if(mm)return num(v).toFixed(+mm[1])}return repr(v)})}}};if(SM[e.n])return SM[e.n]}if(Array.isArray(o)&&e.n==='append')return{__fn:a=>{o.push(a[0]);return null}};
+   throw new PyErr('AttributeError',`'${tname(o)}' object has no attribute '${e.n}'`,e.l)}
+  case'idx':{const o=ev(e.o,L),i=num(ev(e.i,L));const arr=o&&o.__tuple?o.items:o;const v=arr[i<0?arr.length+i:i];if(v===undefined)throw new PyErr('IndexError','index out of range');return v}
+  case'call':{const f=ev(e.f,L);const args=e.args.map(a=>ev(a,L));const kw={};for(const k in e.kw)kw[k]=ev(e.kw[k],L);
+   if(f&&f.__fn){try{return f.__fn(args,kw,e.l)}catch(err){if(err instanceof PyErr){if(!err.line)err.line=e.l;throw err}throw err}}
+   if(f&&f.__def){return callDef(f,args,e.l)}
+   throw new PyErr('TypeError',`'${tname(f)}' object isn't callable`,e.l)}}}
+ function callDef(f,args,l){const L=Object.create(null);f.ps.forEach((p,i)=>L[p]=args[i]);/* defs run synchronously (no sleep inside) */const g=exec(f.b,L);let r=g.next();let n=0;while(!r.done){ctx.defSleep&&ctx.defSleep(r.value);r=g.next();if(++n>1e5)throw new PyErr('RuntimeError','function too long')}const v=r.value;return v instanceof Ret?v.v:null}
+ function* callMaybe(e,L){if(e.k==='call'){const f=ev(e.f,L);if(f&&f.__def){const args=e.args.map(a=>ev(a,L));const L2=Object.create(null);f.ps.forEach((p,i)=>L2[p]=args[i]);if(++depth>40)throw new PyErr('RuntimeError','maximum recursion depth exceeded',e.l);try{const r=yield*exec(f.b,L2);return r instanceof Ret?r.v:null}finally{depth--}}}return ev(e,L)}
+ let depth=0;
+ ctx.callGen=(f,args)=>{if(!f||!f.__def)throw new PyErr('TypeError','handler must be a function');const L2=Object.create(null);f.ps.forEach((p,i)=>L2[p]=args[i]);return exec(f.b,L2)};
+ function* exec(body,L){for(const s of body){ctx.line=s.l;if(++steps%400===0)yield{tick:true};const r=yield*one(s,L);if(r)return r}}
+ function assign(tg,v,L){if(tg.k==='name'){(L&&!(L.__g&&L.__g.has(tg.n))?L:G)[tg.n]=v;return}if(tg.k==='idx'){const o=ev(tg.o,L);o[num(ev(tg.i,L))]=v;return}if(tg.k==='attr'){const o=ev(tg.o,L);if(o&&o.__attrs){o.__attrs[tg.n]=v;return}}throw new PyErr('SyntaxError','cannot assign to this',tg.l)}
+ function* one(s,L){try{switch(s.k){
+  case'pass':return;case'global':if(L){L.__g=L.__g||new Set();s.ns.forEach(n=>L.__g.add(n))}return;case'break':return new Brk();case'continue':return new Cont();case'return':return new Ret(s.v?ev(s.v,L):null);
+  case'import':for(const[n,as]of s.ms){const m=ctx.importModule(n,s.l);(L||G)[as]=m}return;
+  case'from':{const m=ctx.importModule(s.m,s.l);for(const[n,as]of s.ns){if(n==='*'){Object.assign(G,m.__attrs);continue}if(!(n in m.__attrs))throw new PyErr('ImportError',`can't import name ${n}`,s.l);(L||G)[as]=m.__attrs[n]}return}
+  case'def':(L||G)[s.n]={__def:true,ps:s.ps,b:s.b};return;
+  case'assign':{const v=(yield*callMaybe(s.v,L));if(s.tg.k==='tuple'){const it=v.__tuple?v.items:v;s.tg.items.forEach((t,i)=>assign(t,it[i],L))}else assign(s.tg,v,L);break}
+  case'aug':{const cur=ev(s.tg,L);assign(s.tg,binop(s.op,cur,ev(s.v,L),s.l),L);break}
+  case'expr':yield*callMaybe(s.e,L);break;
+  case'while':while(truthy(ev(s.c,L))){if(ctx.pending){const p=ctx.pending;ctx.pending=null;yield p}const r=yield*exec(s.b,L);if(r instanceof Brk)break;if(r instanceof Ret)return r;yield{tick:true}}return;
+  case'for':{const it=ev(s.it,L);const arr=it&&it.__tuple?it.items:typeof it==='string'?it.split(''):it;if(!Array.isArray(arr))throw new PyErr('TypeError',`'${tname(it)}' object isn't iterable`,s.l);for(const x of arr){(L||G)[s.v]=x;const r=yield*exec(s.b,L);if(r instanceof Brk)break;if(r instanceof Ret)return r}return}
+  case'if':{if(truthy(ev(s.c,L)))return yield*exec(s.b,L);if(s.e)return yield*exec(s.e,L);return}
+  case'try':{let r;try{r=yield*exec(s.b,L)}catch(err){if(err instanceof PyErr||err&&err.kbd){if(s.nm)(L||G)[s.nm]={__repr:err.message,__type:err.type};r=yield*exec(s.h,L);if(err.kbd)ctx.stopped=true}else throw err}finally{if(s.fin)yield*exec(s.fin,L)}if(ctx.stopped)throw {kbd:true,done:true};return r}}}
+  catch(err){if(err instanceof PyErr&&!err.line)err.line=s.l;throw err}
+  if(ctx.pending){const p=ctx.pending;ctx.pending=null;yield p}}
+ yield*exec(prog,null)}
+return{run,parse,PyErr,Fl,repr,num}})();
+if(typeof module!=='undefined')module.exports=PyLite;
+
+
+/* ================== Predator Detector · missions (from the Grade 11 STEM Resource Book, pp. 29–36) ================== */
+const S=['Introduction','Plan','Wire the PIR','Code: detect motion','Wire the RGB LED','Code: RGB alarm','Book challenge','Test & share','Math & science','Reflect','Challenges','Other designs'];
+const ICON=['🐾','🗺','🔌','💻','💡','🌈','🏆','✅','📐','🌍','⭐','🎨'];
+const CODE_2A=`import machine
+import time
+
+sensor_pir = machine.Pin(2, machine.Pin.IN)
+led = machine.Pin(25, machine.Pin.OUT)
+
+def pir_handler(pin):
+    print("Possible predator in range!")
+    for i in range(20):
+        #led.toggle()
+        time.sleep_ms(100)
+
+while True:
+    led.toggle()
+    sensor_pir.irq(trigger=machine.Pin.IRQ_RISING, handler=pir_handler)
+    time.sleep(1)
+`;
+const CODE_2B=`import machine
+import time
+from machine import Pin, PWM
+
+sensor_pir = machine.Pin(5, machine.Pin.IN)
+led = machine.Pin(25, machine.Pin.OUT)
+
+red = PWM(Pin(1))
+green = PWM(Pin(2))
+blue = PWM(Pin(3))
+red.freq(1000)
+green.freq(1000)
+blue.freq(1000)
+
+def setColor(r, g, b):
+    red.duty_u16(r)
+    green.duty_u16(g)
+    blue.duty_u16(b)
+
+def pir_handler(pin):
+    print("Possible predator in range!")
+    setColor(65535, 0, 0)
+    for i in range(20):
+        led.toggle()
+        time.sleep_ms(100)
+    setColor(0, 0, 0)
+
+while True:
+    led.toggle()
+    sensor_pir.irq(trigger=machine.Pin.IRQ_RISING, handler=pir_handler)
+    time.sleep(1)
+`;
+const SAMPLE=`for i in range(20):
+    setColor(65535, 0, 0)
+    time.sleep_ms(500)
+    setColor(655, 655, 655)
+    time.sleep_ms(500)`;
+const FILES_PC=['Project_2a_Predator_Detector.py','Project_2b_Predator_Detector_RGB_LED.py','Challenge.py'];
+const PROG={'Project_2a_Predator_Detector.py':CODE_2A,'Project_2b_Predator_Detector_RGB_LED.py':CODE_2B,'Challenge.py':CODE_2B.replace('    setColor(65535, 0, 0)\n    for i in range(20):\n        led.toggle()\n        time.sleep_ms(100)\n    setColor(0, 0, 0)\n','    # your code here\n    pass\n')};
+const q=(id,text,opts,ans,why)=>`<div class="q">${text}</div><div class="choices" data-q="${id}" data-ans="${ans}">${opts.map((o,i)=>`<button type="button" data-i="${i}">${o}</button>`).join('')}</div><div class="fb" id="fb-${id}" data-why="${(why||'').replace(/"/g,'&quot;')}"></div>`;
+const tasks=id=>`<div class="tasks" id="${id}"></div>`;
+const nextB=(i,t)=>`<div class="next"><button class="btn" data-go="${i}" id="nx${i-1}" type="button" disabled>${t} →</button></div>`;
+/* illustrations */
+const PIR_SVG=`<svg viewBox="0 0 720 300" role="img" aria-label="How a PIR sensor works: a warm animal gives off infrared heat. The Fresnel lens focuses it onto two sensing zones. When the animal moves from one zone to the other, the sensor's output goes HIGH.">
+<defs><linearGradient id="nightG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f1724"/><stop offset="1" stop-color="#1d2a20"/></linearGradient><radialGradient id="heatG"><stop offset="0" stop-color="#ffdd66"/><stop offset=".45" stop-color="#ff7a2f"/><stop offset="1" stop-color="#c2185b" stop-opacity="0"/></radialGradient><linearGradient id="domeG" x1="0" x2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfd6dc"/></linearGradient></defs>
+<rect width="720" height="300" rx="18" fill="url(#nightG)"/>
+<g fill="#e8eef7" opacity=".8"><circle cx="40" cy="30" r="1.5"/><circle cx="120" cy="60" r="1.2"/><circle cx="210" cy="24" r="1.6"/><circle cx="300" cy="50" r="1"/><circle cx="420" cy="20" r="1.4"/><circle cx="520" cy="44" r="1.2"/><circle cx="640" cy="28" r="1.6"/></g>
+<circle cx="660" cy="56" r="20" fill="#f3f0dc"/>
+<path d="M0 250 Q180 236 360 248 T720 244 V300 H0Z" fill="#17241a"/>
+<g transform="translate(120 170)"><ellipse cx="0" cy="0" rx="80" ry="60" fill="url(#heatG)" opacity=".85"/>
+<path d="M-48 18 C-46 -10 -20 -22 20 -20 C34 -32 44 -44 52 -40 C60 -36 58 -24 64 -18 C72 -14 70 -6 60 -4 C52 0 40 2 34 10 L34 40 L26 40 L24 18 C4 22 -16 22 -30 20 L-30 40 L-38 40 L-40 22 C-52 22 -62 10 -70 -6 C-60 4 -52 10 -48 18Z" fill="#8a7660"/><circle cx="54" cy="-30" r="3" fill="#d7ff8a"/></g>
+<g stroke="#ff8a4a" stroke-width="2.5" fill="none" opacity=".9">${[0,1,2,3,4].map(i=>`<path d="M${215+i*42} ${150-i*6} q 10 -12 20 0 t 20 0"><animate attributeName="opacity" values="0;1;0" dur="1.6s" begin="${i*0.25}s" repeatCount="indefinite"/></path>`).join('')}</g>
+<g transform="translate(470 120)"><rect x="-10" y="-10" width="200" height="140" rx="16" fill="#141414" stroke="#3a3a3a"/><path d="M20 70 a70 70 0 0 1 140 0Z" fill="url(#domeG)"/>${[1,2,3,4].map(i=>`<path d="M${20+i*14} 70 a${70-i*14} ${70-i*14} 0 0 1 ${140-i*28} 0" fill="none" stroke="#b9c3cc" stroke-width="1.5"/>`).join('')}
+<rect x="62" y="88" width="56" height="22" rx="4" fill="#2b2b2b" stroke="#777"/><rect x="68" y="93" width="20" height="12" fill="#c2185b" opacity=".8"/><rect x="92" y="93" width="20" height="12" fill="#3d97bd" opacity=".8"/>
+<text x="90" y="-18" text-anchor="middle" fill="#f2c230" font-size="14" font-weight="700">PIR sensor</text></g>
+<g font-size="13" font-weight="700" fill="#fff"><rect x="474" y="252" width="104" height="26" rx="13" fill="#3d342c"/><text x="526" y="270" text-anchor="middle">Fresnel lens</text><rect x="590" y="252" width="118" height="26" rx="13" fill="#3d342c"/><text x="649" y="270" text-anchor="middle">2 sensing zones</text>
+<rect x="40" y="252" width="230" height="26" rx="13" fill="#8a2a1a"/><text x="155" y="270" text-anchor="middle">Warm animal = infrared heat</text></g>
+<line x1="526" y1="252" x2="560" y2="200" stroke="#f2c230" stroke-width="1.5"/><line x1="649" y1="252" x2="582" y2="228" stroke="#f2c230" stroke-width="1.5"/></svg>`;
+const USES=`<div class="terms"><div><b>💡 Turn on lights</b>Security lights switch on when someone walks past at night.</div><div><b>🚨 Activate alarms</b>Alarms sound when a person or animal enters a protected area.</div><div><b>📹 Record video</b>Wildlife camera traps start recording only when motion is detected.</div></div>`;
+function pinRowSVG(){return `<svg viewBox="0 0 520 210" role="img" aria-label="PIR wiring: S to the yellow S pin, V to the red 3V3 pin, G to the black G pin of the GP2 row on the shield.">
+<rect width="520" height="210" rx="16" fill="#101215"/>
+<g transform="translate(300 24)"><rect width="190" height="166" rx="10" fill="#0d0d0e" stroke="#333"/>
+<text x="30" y="20" fill="#f4f1e6" font-size="13" font-weight="700">G</text><text x="62" y="20" fill="#f4f1e6" font-size="13" font-weight="700">3V3</text><text x="110" y="20" fill="#f4f1e6" font-size="13" font-weight="700">S</text>
+${['GP2','GP3','GP4','GP5','GP8','GP9'].map((g,i)=>`<g transform="translate(0 ${30+i*22})"><rect x="26" y="0" width="16" height="16" rx="2" fill="#161616" stroke="#444"/><rect x="66" y="0" width="16" height="16" rx="2" fill="#c8322f"/><rect x="106" y="0" width="16" height="16" rx="2" fill="#f2c230"/><text x="136" y="13" fill="#f4f1e6" font-size="12" font-weight="700">${g}</text></g>`).join('')}</g>
+<g transform="translate(30 60)"><rect width="120" height="90" rx="8" fill="#141414" stroke="#444"/><path d="M20 60 a40 40 0 0 1 80 0Z" fill="#eef1f3"/><text x="60" y="82" text-anchor="middle" fill="#ddd" font-size="11">PIR Motion</text>
+${[['S',20,'#f2c230'],['V',45,'#d8322f'],['G',70,'#222']].map(([k,y,c])=>`<rect x="120" y="${y-6}" width="14" height="12" fill="#161616"/><text x="112" y="${y+4}" text-anchor="end" fill="#f2c230" font-size="11" font-weight="700">${k}</text>`).join('')}</g>
+<path d="M164 74 C230 74 260 62 414 62" stroke="#f2c230" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M164 99 C240 99 260 62 374 62" stroke="#d8322f" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M164 124 C250 124 270 62 334 62" stroke="#3a3a3a" stroke-width="5" fill="none" stroke-linecap="round"/>
+<text x="30" y="190" fill="#c9c1b0" font-size="12">Wire colours match the coloured pins: yellow = S, red = 3V3, black = G</text></svg>`}
+const LED_SVG=`<svg viewBox="0 0 520 230" role="img" aria-label="RGB LED legs: red, long leg GND, green, blue go into GP1, GND, GP2 and GP3 at the top-left of the shield.">
+<rect width="520" height="230" rx="16" fill="#101215"/>
+<defs><radialGradient id="ledG" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfd8df"/></radialGradient></defs>
+<g transform="translate(120 20)"><path d="M-26 70 V30 a26 26 0 0 1 52 0 V70Z" fill="url(#ledG)" opacity=".9"/><rect x="-30" y="66" width="60" height="8" rx="2" fill="#dfe6ea"/>
+${[['R',-24,92,'#e5484d'],['GND',-8,118,'#bbbbbb'],['G',8,92,'#46a758'],['B',24,92,'#3e63dd']].map(([k,x,h,c])=>`<rect x="${x-1.5}" y="74" width="3" height="${h}" fill="#c9ccd0"/><text x="${x}" y="${74+h+14}" text-anchor="middle" fill="${c}" font-size="11" font-weight="700">${k}</text>`).join('')}
+<text x="40" y="150" fill="#c9c1b0" font-size="11">long leg</text><path d="M36 146 L-6 176" stroke="#c9c1b0"/></g>
+<g transform="translate(250 40)"><rect width="250" height="70" rx="8" fill="#f2c230"/>
+${[['GP0','#111'],['GP1','#e5484d'],['GND','#555'],['GP2','#46a758'],['GP3','#3e63dd'],['GP4','#111']].map(([t,c],i)=>`<g transform="translate(${18+i*38} 12)"><rect width="22" height="22" rx="3" fill="#2a2206"/><text x="11" y="44" text-anchor="middle" fill="${c}" font-size="12" font-weight="800">${t}</text></g>`).join('')}
+<text x="125" y="-10" text-anchor="middle" fill="#f4f1e6" font-size="13" font-weight="700">Top-left corner of the prototype shield</text></g>
+<text x="250" y="150" fill="#f4f1e6" font-size="13">Long leg → <tspan fill="#f2c230" font-weight="700">GND</tspan></text><text x="250" y="172" fill="#f4f1e6" font-size="13">Other legs in order → <tspan fill="#e5484d" font-weight="700">GP1</tspan>, <tspan fill="#46a758" font-weight="700">GP2</tspan>, <tspan fill="#3e63dd" font-weight="700">GP3</tspan></text>
+<text x="250" y="200" fill="#c9c1b0" font-size="12">The PIR moves to GP5 (GP2 is now green).</text></svg>`;
+const M=[];
+/* 0 introduction */
+M.push(`<div class="kick">Project 2 · Introduction</div><h2>Predator Detector</h2>
+<p class="lead">In the phenomenon known as <b>natural selection</b>, members of a species that survive longer are more likely to reproduce and pass on their traits. As a result, a species' predominant DNA changes over time to favour characteristics that improve survival. Predators and prey alike rely on avoiding detection in nature in order to survive, whether they are hunting or being hunted.</p>
+<p class="lead">A <b>PIR (passive infrared) sensor</b> detects movement by measuring infrared light radiating in its environment. If a species can move or hide without triggering the sensor, it may have a better chance of survival. An <b>RGB (red-green-blue) LED</b> is an output that can be programmed to change colour based on the energy detected by the motion sensor. Together, a PIR sensor and an RGB LED can be used to create a predator detector that signals whether a predator is likely nearby.</p>
+<figure class="fig2">${PIR_SVG}</figure>
+<h4>Mix light like an RGB LED</h4><p class="lead" style="margin:0">Red, green and blue are the three primary colours of light. Each colour has a value from 0 to 255. All three at 255 make white; all at 0 make black (off).</p>
+<div class="mixer"><svg id="mixSvg" viewBox="0 0 400 330" role="img" aria-label="Three overlapping circles of red, green and blue light"></svg>
+<div class="mpanel">${['Red','Green','Blue'].map((c,i)=>`<div class="mrow"><label for="mx${i}" style="color:${['#e5484d','#46a758','#3e63dd'][i]}">${c}</label><input id="mx${i}" type="range" min="0" max="255" value="${[255,255,0][i]}" style="accent-color:${['#e5484d','#46a758','#3e63dd'][i]}"><b id="mxv${i}">0</b></div>`).join('')}
+<div class="swatch"><i id="mxSw"></i><div><b id="mxName">Yellow</b><code id="mxCode">(255, 255, 0)</code></div></div>
+<div class="presets">${[['Red',255,0,0],['Green',0,255,0],['Blue',0,0,255],['Yellow',255,255,0],['Purple',255,0,255],['Cyan',0,255,255],['White',255,255,255],['Off',0,0,0]].map(([n,r,g,b])=>`<button type="button" data-mix="${r},${g},${b}"><i style="background:rgb(${r},${g},${b})"></i>${n}</button>`).join('')}</div>
+<div class="msg" id="mxMsg"></div></div></div>
+<div class="note">This system is widely used in TVs, computer monitors and LED lights to display millions of colours. In the Pico code, each colour is a number from 0 to <b>65535</b> instead of 255 (the PWM duty cycle).</div>
+<h4>Vocabulary (book)</h4><table class="voc"><tr><td>PIR</td><td>Passive Infrared Sensor: a sensor that detects motion by sensing infrared radiation (heat) in its surroundings.</td></tr><tr><td>Input</td><td>A component that gathers information from the environment, such as a sensor.</td></tr><tr><td>Output</td><td>A component that displays or responds to the input, such as an LED.</td></tr></table>
+<div class="note book"><b>Define the problem.</b> A research group wants to create a predator detector with an RGB LED to test whether certain species are more likely to survive in the wild. Can you help?</div>
+${q('i1','What does a PIR sensor actually detect?',['Changes in infrared (heat) energy','Sound','Light colour'],0,'Passive infrared: it senses heat given off by warm bodies.')}
+${q('i2','Which RGB values make white light?',['(255, 255, 255)','(0, 0, 0)','(255, 0, 0)'],0,'In light, mixing all three colours at full brightness makes white.')}
+${nextB(1,'Next: plan the project')}`);
+/* 1 plan */
+M.push(`<div class="kick">Plan</div><h2>Measure your success and pick your materials</h2>
+<div class="cols"><div class="note book"><b>Criteria.</b> Your predator detector should:<br>☐ Use the PIR sensor to detect motion.<br>☐ Alert the user using the colour of an RGB LED to indicate the presence of a predator.</div><div class="note book"><b>Constraints.</b> Your predator detector must:<br>☐ Use only the materials provided.<br>☐ Include design ideas from every team member.</div></div>
+<h4>Team roles</h4><div class="grid2">${['Project Manager','Resource Manager','Project Communicator','Project Tester'].map((r,i)=>`<label>${r}<input class="inp" data-team="${i}" placeholder="Name"></label>`).join('')}</div>
+<h4>Materials: which parts do you think you will need?</h4><p class="lead" style="margin:0">Pick the 6 parts from the book. Some parts belong to other projects.</p>
+<div class="tray" id="tray"></div><div class="msg" id="trayMsg"></div>
+${nextB(2,'Next: wire the PIR')}`);
+/* 2 wire PIR */
+M.push(`<div class="kick">Part 1 · Wire</div><h2>Detect motion with the PIR sensor</h2>
+<h4>Technology in focus</h4><p class="lead" style="margin:0">A PIR motion sensor is a small tool that can detect movement by sensing changes in infrared (heat) energy. We can use it to:</p>${USES}
+${q('p0','Step 1: How does the Raspberry Pi Pico go into the prototype shield?',['Face down, on the left side, every pin in its hole','Face up, on the right side','Only the first 10 pins'],0,'The book says: facedown in the prototype shield on the left side.')}
+<div class="cols" style="margin-top:10px"><div><p><b>Step 2:</b> Wire the PIR motion sensor to the <b>GP2 row</b> in the lower right-hand corner. The wire colours match the coloured pins on the board.</p>
+<table class="voc"><tr><td>PYE_IR</td><td><b>S</b> · <b>V</b> · <b>G</b></td></tr><tr><td>Pico shield</td><td>GP2 · 3V3 · GND</td></tr></table>
+<div id="pgrid"></div><div class="msg" id="pMsg"></div></div><figure>${pinRowSVG()}</figure></div>
+<p><b>Step 3:</b> Plug the Pico into your device using the USB cable.</p>
+${nextB(3,'Next: code the detector')}`);
+/* 3 code part 1 */
+M.push(`<div class="kick">Part 1 · Code</div><h2>Detect motion in Thonny</h2>
+<p class="lead">Open <b>Project_2a_Predator_Detector.py</b>. Select <b>MicroPython (RP2040)</b> in the lower-right corner. Then click <b>▶ Run</b> and wave your hand over the PIR (use the button beside the 3D view).</p>${tasks('t1')}
+<div class="thslot"></div><div class="msg" id="c1Msg"></div>
+<div class="note"><b>Note (book):</b> The sensor has a 2–3 second delay, so the response may not be immediate. If nothing happens, click Stop and then Run again to reset the Pico. Then wave your hand over the sensor once more.</div>
+${q('c1q','Which part of the code runs when the PIR detects motion?',['The pir_handler(pin) function, because of sensor_pir.irq(..., handler=pir_handler)','The first line, import machine','time.sleep(1)'],0,'irq() tells the Pico to call pir_handler every time the PIR signal rises (IRQ_RISING).')}
+${nextB(4,'Next: wire the RGB LED')}`);
+/* 4 wire RGB */
+M.push(`<div class="kick">Part 2 · Wire</div><h2>Add the RGB LED</h2>
+<div class="cols"><div><p><b>Step 1:</b> Identify the <b>long leg</b> of the RGB LED and place it into the <b>GND</b> pin on the top-left corner of your prototype shield. Insert the remaining three legs into <b>GP1, GP2 and GP3</b>, in order.</p>
+<div class="q">Where does the long leg go?</div><div class="choices" id="ledPick">${[[1,'GP0'],[2,'GP1'],[3,'GND'],[4,'GP2']].map(([n,t])=>`<button type="button" data-lp="${n}">${t}</button>`).join('')}</div><div class="msg" id="ledMsg"></div>
+<p style="margin-top:12px"><b>Step 2:</b> Since GP2 is now used by the RGB LED, the PIR motion sensor must be moved. Shift the PIR wires three spots to the left and connect them to <b>GP5's</b> pins (S, 3V3, G).</p>
+<div id="pgrid2"></div><div class="msg" id="p2Msg"></div></div><figure>${LED_SVG}</figure></div>
+${q('l1','Why must the PIR move away from GP2?',['GP2 now controls the green colour of the RGB LED','GP2 is broken','The PIR needs 5 V'],0,'One GPIO pin can only do one job at a time.')}
+${nextB(5,'Next: program the colours')}`);
+/* 5 code part 2 */
+M.push(`<div class="kick">Part 2 · Code</div><h2>Program the RGB LED to change colour</h2>
+<p class="lead"><b>Step 1:</b> Open <b>Project_2b_Predator_Detector_RGB_LED.py</b>. <b>Step 2:</b> Find the function <code>setColor(r, g, b)</code>, which sends values to control the red, green and blue intensities of the LED. Now find <code>setColor()</code> inside <code>pir_handler()</code>.</p>
+${q('c2q','Predict: what colour will the LED change to when motion is detected?',['Red','Green','Blue'],0,'Look at setColor(65535, 0, 0): only red is on.')}
+${tasks('t2')}<div class="thslot"></div><div class="msg" id="c2Msg"></div>
+<div class="note"><b>Hint (book):</b> Try <code>setColor(0, 0, 255)</code> to make it blue. (Any value up to 65535 works: bigger is brighter.)</div>
+${nextB(6,'Next: the book challenge')}`);
+/* 6 book challenge */
+M.push(`<div class="kick">Your challenge · use your own thinking</div><h2>Red and white alarm</h2>
+<div class="note book">When the PIR sensor detects a predator, make the RGB LED <b>alternate between red and white</b>. When there is no predator detected, turn the RGB LED <b>green</b>.</div>
+<p class="lead">Write your code in <b>Challenge.py</b>, run it, and test it with a wave or an animal. Then press <b>Check my challenge</b>: the checker runs your code with a test predator.</p>
+<div class="thslot"></div><button class="btn" id="bcChk" type="button" style="margin-top:10px">Check my challenge</button><div class="msg" id="bcMsg"></div>
+<details class="book" id="bcSol" hidden><summary>Book sample solution (p. 36)</summary><pre>${SAMPLE}</pre><p>In paint, mixing all colours creates black. In light, mixing all colours creates white. To make white, use a command where all three colour values are set to the same value. <b>Tip:</b> also put <code>setColor(0, 65535, 0)</code> in the <code>while True</code> loop so the LED is green when there is no predator.</p></details>
+${nextB(7,'Next: test and share')}`);
+/* 7 test & share */
+M.push(`<div class="kick">Test</div><h2>Does your project meet all the criteria and constraints?</h2>
+<div class="grid2">${['Uses the PIR sensor to detect motion','Alerts the user with the colour of the RGB LED','Uses only the materials provided','Includes design ideas from every team member'].map((t,i)=>`<label class="task"><input type="checkbox" data-ms="${i}"><span>${t}</span></label>`).join('')}</div>
+<div class="choices" style="margin-top:10px"><button type="button" data-tq="yes">👍 Yes</button><button type="button" data-tq="no">👎 No</button></div><div class="fb" id="tqM"></div>
+<h4>Feedback</h4><p class="lead" style="margin:0">Complete the sentences and practise saying them to your friends.</p>
+<div class="grid2"><label>1. I built a…<input class="inp" data-fb="a" placeholder="predator detector with a PIR sensor and an RGB LED"></label><label>2. It helps…<input class="inp" data-fb="b" placeholder="researchers know when a predator is nearby"></label><label>3. One way I made my model effective was…<input class="inp" data-fb="c" placeholder="using clear colours: green safe, red danger"></label></div>
+<p style="margin-top:10px"><b>Show your project to 3 friends and collect stickers!</b></p><div class="stick">${['💡','⚙️','🎤'].map((e,i)=>`<button type="button" data-stk="${i}" aria-label="Sticker ${i+1}">${e}</button>`).join('')}</div>
+${nextB(8,'Next: math and science')}`);
+/* 8 math */
+M.push(`<div class="kick">Math and science connection</div><h2>Coyotes, cats and exponential alarms</h2>
+<h4>Field trials</h4><p class="lead" style="margin:0">Send each animal past the detector 20 times. Watch how often it triggers the alarm.</p>
+<div class="trial" id="trialBox"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" type="button" data-trial="coyote">🐺 Run 20 coyote trials</button><button class="btn ghost" type="button" data-trial="cat">🐈 Run 20 house-cat trials</button></div>
+<div class="q">1. The group records that coyotes trigger the alarm 75% of the time, whereas house cats trigger it only 25% of the time. If ¾a represents how often coyotes trigger the alarm (a = number of attempts), what expression represents how often house cats trigger the alarm?</div>
+<div class="choices" data-q="m1" data-ans="1"><button type="button" data-i="0">¾a − 25</button><button type="button" data-i="1">¼a</button><button type="button" data-i="2">25a</button><button type="button" data-i="3">a − ¼</button></div><div class="fb" id="fb-m1" data-why="25% = 25/100 = 1/4, so cats trigger it ¼ of the attempts: ¼a (one third of the coyotes' ¾a)."></div>
+<div class="q">2. Though house cats trigger the alarm less often, coyotes possess traits that help them survive in the wild, whereas house cats are domesticated. Which evolutionary advantages do coyotes have? (choose all that apply)</div>
+<div class="choices" id="m2box">${['A strong sense of smell and hearing to find prey','Stamina to travel long distances','A flexible diet: they eat almost anything','Hunting in pairs or packs','Being fed by humans every day'].map((t,i)=>`<button type="button" data-m2="${i}">${t}</button>`).join('')}</div><div class="fb" id="fb-m2"></div>
+<div class="q">3. In a wildlife conservation area, motion alarms detect predators. The number of times n the alarm is triggered in a night is modelled by <b>n(t) = 5 × 2<sup>0.25t</sup></b>, where t is the number of hours past midnight.</div>
+<div class="grid2"><label>a. n(4) =<input class="inp" id="m3a" inputmode="decimal"></label><label>a. n(8) =<input class="inp" id="m3b" inputmode="decimal"></label><label>b. hours until 40 triggers: t =<input class="inp" id="m3c" inputmode="decimal"></label></div>
+<button class="btn" id="m3chk" type="button" style="margin-top:8px">Check</button><div class="msg" id="m3Msg"></div>
+<svg id="expG" viewBox="0 0 520 240" style="width:100%;max-width:560px;margin-top:8px" role="img" aria-label="Graph of n(t) = 5 × 2^(0.25t)"></svg>
+${nextB(9,'Next: reflect')}`);
+/* 9 reflect */
+M.push(`<div class="kick">Reflect</div><h2>Sustainability in focus: Life on Land (SDG 15)</h2>
+<div class="note"><b>Life on Land (SDG 15)</b> aims to protect wildlife and their habitats so that species can survive safely and ecosystems remain balanced. This includes <b>supporting biodiversity</b>, <b>promoting wildlife protection</b> and <b>reducing human–wildlife conflict</b>.</div>
+${q('r1','1. How does your animal graph help the Earth?',['It protects wild nature','It kills bugs','It makes food'],0,'Data about predators helps people protect wildlife and habitats.')}
+${q('r2','2. Which job studies how nature works?',['Ecologist: protects wild nature','Music teacher: plays music','Doctor: helps health'],0,'Ecologists study how living things interact with their environment.')}
+<h4>3. Self-reflection</h4><div id="selfR"></div><div class="msg" id="rMsg"></div>
+<div class="next"><button class="btn" id="finish" type="button" disabled>Finish the project 🎉</button></div>
+<div id="fin" hidden><h4>🏅 Project 2 complete!</h4><img id="finImg" alt="Your predator detector"><p>Now try the challenges and other designs for more stars.</p></div>
+${nextB(10,'Next: challenges')}`);
+/* 10 challenges */
+M.push(`<div class="kick">Challenges · <span id="stars">0</span>/4 ⭐</div><h2>Three new challenges</h2>
+<p class="lead">Write each one in Challenge.py, run it, then press its <b>Check</b> button. The book challenge is your first star.</p>
+<div class="ch" data-chw="c1"><h4><span class="star" data-st="c1">☆</span> 1. Traffic-light detector</h4><p>Green when the area is safe. When motion is detected: red while the alarm runs, then <b>yellow for 3 seconds</b> ("predator may still be near"), then green again.</p><button class="btn ghost" type="button" data-chk="c1">Check</button></div>
+<div class="ch" data-chw="c2"><h4><span class="star" data-st="c2">☆</span> 2. Count the visitors</h4><p>Make a variable <code>count</code>. Each time the PIR detects motion, add 1 and print <code>Predator count: 1</code>, <code>Predator count: 2</code>, … Tip: inside the handler write <code>global count</code> first.</p><button class="btn ghost" type="button" data-chk="c2">Check</button></div>
+<div class="ch" data-chw="c3"><h4><span class="star" data-st="c3">☆</span> 3. Rising alarm</h4><p>When motion is detected, make the red light <b>grow brighter in at least 5 steps</b> (for example 10000, 20000, … 60000) using a <code>for</code> loop.</p><button class="btn ghost" type="button" data-chk="c3">Check</button></div>
+<div class="msg" id="chMsg"></div><div class="thslot"></div>
+${nextB(11,'Next: other designs')}`);
+/* 11 designs */
+M.push(`<div class="kick">Other designs</div><h2>Use the same detector for other problems</h2>
+<p class="lead">Pick a design. It changes the colours and the animal in the field. Try at least 3.</p>
+<div class="dcards" id="dcards"></div><div class="msg" id="dMsg"></div>
+<h4>Design your own</h4><div class="grid2"><label>Name of your design<input class="inp" id="dyN" placeholder="e.g. Turtle-nest guard"></label><label>Colour when safe<select class="inp" id="dyA">${['Green','Blue','Cyan','Off'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Colour when motion is detected<select class="inp" id="dyB">${['Red','Purple','Yellow','White'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Alarm time (seconds)<input class="inp" id="dyT" inputmode="numeric" value="2"></label></div>
+<div class="note"><b>Tips:</b> choose colours that are easy to tell apart (people with colour blindness may confuse red and green, so a blinking alarm helps). Keep alarm time short so the detector is ready for the next animal. The PIR has a 2–3 second delay, so a very short alarm may be missed.</div>
+<button class="btn" id="dyGo" type="button">Make my code</button><div class="msg" id="dyMsg"></div><pre id="dyCode" class="msg" hidden style="font:13px/1.5 var(--f-code);white-space:pre"></pre>`);
+
+/* ================== Predator Detector · Grade 11 Project 2 · core ================== */
+const $=id=>document.getElementById(id);const $$=(s,r)=>[...(r||document).querySelectorAll(s)];
+const KEY='britus-g11-predator';
+const st=(()=>{const d={done:[],tab:0,qa:{},team:{},parts:{},bMist:0,pw:{},rgb:0,ifc:'py',files:0,pz:0,t:{},code:{},open:['Project_2a_Predator_Detector.py'],cur:'Project_2a_Predator_Detector.py',ms:{},tq:null,fbk:{},stick:{},m1:null,m3:{},trials:{},self:{},ch:{},finished:0,dz:{}};try{return Object.assign(d,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return d}})();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function msg(id,cls,h){const e=$(id);if(!e)return;e.className='msg'+(cls?' '+cls:'');e.innerHTML=h}
+const SND={on:true,ctx:null,b(f,d,t){if(!this.on)return;try{this.ctx=this.ctx||new (window.AudioContext||window.webkitAudioContext)();const c=this.ctx,o=c.createOscillator(),g=c.createGain();o.type=t||'sine';o.frequency.value=f;g.gain.setValueAtTime(.07,c.currentTime);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+d);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}catch(e){}},
+ ok(){this.b(660,.12);setTimeout(()=>this.b(880,.15),90)},bad(){this.b(220,.22,'square')},click(){this.b(520,.05)},done(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>this.b(f,.18),i*110))}};
+$('snd').onclick=()=>{SND.on=!SND.on;$('snd').textContent=SND.on?'🔊 Sound':'🔇 Sound';$('snd').setAttribute('aria-pressed',SND.on)};
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3200)}
+/* pins */
+const GNDS=[3,8,13,18,23,28,33,38];
+const HROWS=['GP2','GP3','GP4','GP5','GP8','GP9'];/* right-hand 3-pin headers on the shield: G, 3V3, S */
+function pirRow(){const r=['S','V','G'].map(k=>st.pw[k]);if(r.some(x=>!x))return null;const [s,v,g]=r.map(x=>x.split(':'));if(s[1]!=='S'||v[1]!=='3V3'||g[1]!=='G')return null;if(s[0]!==v[0]||s[0]!==g[0])return null;return +s[0].slice(2)}
+function rgbOk(){return st.rgb===3}
+
+/* ================== 3D scene ================== */
+const cv=$('cv');const R3=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});R3.setPixelRatio(Math.min(2,devicePixelRatio));R3.shadowMap.enabled=true;R3.outputEncoding=THREE.sRGBEncoding;
+const SC=new THREE.Scene();const CAM=new THREE.PerspectiveCamera(40,1,0.3,6000);
+const hemi=new THREE.HemisphereLight(0xffffff,0x6b5a40,.75);SC.add(hemi);const sunL=new THREE.DirectionalLight(0xfff1d6,1.1);sunL.position.set(300,600,250);sunL.castShadow=true;sunL.shadow.mapSize.set(2048,2048);Object.assign(sunL.shadow.camera,{left:-120,right:120,top:120,bottom:-120,near:10,far:1500});SC.add(sunL);
+const lampL=new THREE.PointLight(0xffd59a,0,700,1.6);lampL.position.set(0,260,60);SC.add(lampL);
+const MAT={};const MS=(c,o)=>{const k=c+JSON.stringify(o||{});return MAT[k]||(MAT[k]=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6},o||{})))};
+function grp(p,x,y,z){const g=new THREE.Group();g.position.set(x||0,y||0,z||0);(p||SC).add(g);return g}
+function box(w,h,d,m,p,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x||0,y||0,z||0);o.castShadow=o.receiveShadow=true;(p||SC).add(o);return o}
+function cyl(r,h,m,p,x,y,z,seg){const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg||20),m);o.position.set(x||0,y||0,z||0);o.castShadow=true;(p||SC).add(o);return o}
+function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
+function tube(pts,r,m,p){const o=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),48,r,8,false),m);o.castShadow=true;(p||SC).add(o);return o}
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+const bench=grp();const woodT=(()=>{const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d');x.fillStyle='#9c7448';x.fillRect(0,0,512,256);for(let i=0;i<70;i++){const y=Math.random()*256;x.strokeStyle=`rgba(${60+Math.random()*40|0},${38+Math.random()*25|0},20,${.12+Math.random()*.22})`;x.lineWidth=1+Math.random()*2.5;x.beginPath();x.moveTo(0,y);for(let k=0;k<=512;k+=32)x.lineTo(k,y+Math.sin(k/60+i)*3);x.stroke()}for(let k=1;k<4;k++){x.fillStyle='rgba(50,30,15,.35)';x.fillRect(0,k*64-1,512,2)}const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t})();
+box(130,4,80,new THREE.MeshStandardMaterial({map:woodT,roughness:.75}),bench,0,-2,0);[[-60,-35],[60,-35],[-60,35],[60,35]].forEach(([x,z])=>box(4,78,4,MS(0x6d5236),bench,x,-41,z));
+/* Pico prototype shield (black, yellow female headers) with the Pico on the left */
+const shield=grp(bench,-8,0,6);const SHY=1.2;const PX=-2.0;function pinXZ(n){return n<=20?[PX-2.413+(n-1)*0.254,0.889]:[PX+2.413-(n-21)*0.254,-0.889]}
+const TMx=(t,o)=>new THREE.MeshStandardMaterial(Object.assign({map:t,roughness:.55},o||{}));const PNAME=['','GP0','GP1','GND','GP2','GP3','GP4','GP5','GND','GP6','GP7','GP8','GP9','GND','GP10','GP11','GP12','GP13','GND','GP14','GP15','GP16','GP17','GND','GP18','GP19','GP20','GP21','GND','GP22','RUN','GP26','GP27','AGND','GP28','VREF','3V3','3V3_EN','GND','VSYS','VUSB'];
+box(14,0.16,9,MS(0x0d0d0e,{roughness:.45}),shield,0,SHY,0);[[-6.5,-4],[6.5,-4],[-6.5,4],[6.5,4]].forEach(([x,z])=>cyl(0.3,SHY,MS(0xc9a227,{metalness:.8}),shield,x,SHY/2,z,8));
+const shT=tex(1400,900,(x,w,h)=>{x.fillStyle='#0d0d0e';x.fillRect(0,0,w,h);const U=X=>(X+7)*100,Vz=Z=>(Z+4.5)*100;
+ /* yellow label strips beside the terminal rows, like the real shield: pin names printed on yellow */
+ const lab=(zc,top)=>{x.fillStyle='#f2c230';x.fillRect(U(PX-2.62),Vz(zc)-34,U(PX+2.62)-U(PX-2.62),68);x.fillStyle='#111';x.font='bold 13px Arial';x.textAlign='center';x.textBaseline='middle';
+  for(let n=1;n<=40;n++){const [px,pz]=pinXZ(n);if((pz>0)!==top)continue;x.save();x.translate(U(px),Vz(zc));x.rotate(-Math.PI/2);x.fillText(PNAME[n],0,0);x.restore()}};
+ lab(3.05,true);lab(-3.05,false);
+ x.strokeStyle='#e9e4d2';x.lineWidth=3;[[3.85],[-3.85]].forEach(([z])=>{x.beginPath();x.moveTo(U(PX+2.2),Vz(z));x.lineTo(U(PX-2.2),Vz(z));x.stroke();x.beginPath();x.moveTo(U(PX-2.2),Vz(z));x.lineTo(U(PX-1.9),Vz(z)-12);x.moveTo(U(PX-2.2),Vz(z));x.lineTo(U(PX-1.9),Vz(z)+12);x.stroke()});
+ x.textAlign='left';x.textBaseline='alphabetic';x.fillStyle='#f4f1e6';x.font='bold 30px Arial';x.fillText('Pico prototype shield',U(-6.4),Vz(4.35));
+ /* 3-pin G 3V3 S headers on the right (decoration, like the real board) */
+ x.font='bold 20px Arial';x.fillStyle='#f4f1e6';x.fillText('G  3V3  S',U(2.15),Vz(-4.05));x.fillText('G  3V3  S',U(2.15),Vz(0.35));
+ ['GP2','GP3','GP4','GP5','GP8','GP9'].forEach((t,i)=>x.fillText(t,U(4.55),Vz(-3.55+i*0.52)+8));['GP28','GP27','GP26'].forEach((t,i)=>x.fillText(t,U(4.55),Vz(0.85+i*0.52)+8));
+ x.save();x.translate(U(6.6),Vz(1.4));x.rotate(-Math.PI/2);x.fillText('ANALOG',0,0);x.restore();
+ x.font='bold 17px Arial';x.fillText('GND 3V3 GP20 GP21',U(1.95),Vz(2.25));x.fillText('GND 3V3  SDA  SCL',U(1.95),Vz(3.55));x.save();x.translate(U(6.6),Vz(3.4));x.rotate(-Math.PI/2);x.fillText('I2C',0,0);x.restore();
+ x.fillText('3V3  GND  GP1  GP0',U(2.7),Vz(3.95));x.font='bold 18px Arial';x.fillText('UART0',U(3.3),Vz(4.4))});
+const shTop=new THREE.Mesh(new THREE.PlaneGeometry(14,9),TMx(shT,{roughness:.45}));shTop.rotation.x=-Math.PI/2;shTop.position.y=SHY+0.09;shield.add(shTop);
+/* right-hand 3-pin headers: black G, red 3V3, yellow S */
+[[-3.55,6],[0.85,3]].forEach(([z0,n])=>{for(let i=0;i<n;i++){[[2.35,0x161616],[2.65,0xc8322f],[2.95,0xf2c230]].forEach(([xx,c])=>box(0.24,0.55,0.24,MS(c,{roughness:.5}),shield,xx+1.0,SHY+0.36,z0+i*0.52))}});
+for(let i=0;i<4;i++){box(0.24,0.6,0.24,MS(0xf2c230),shield,2.6+i*0.75,SHY+0.38,2.9)}for(let i=0;i<4;i++){box(0.24,0.5,0.24,MS(0xf2c230),shield,3.2+i*0.55,SHY+0.33,4.15)}
+const yel=MS(0xf2c230,{roughness:.5});
+/* pin geometry (cm), Pico long axis along x, USB at -x */
+
+const holeT=tex(520,26,(x,w,h)=>{x.fillStyle='#f2c230';x.fillRect(0,0,w,h);x.fillStyle='#2a2206';for(let k=0;k<20;k++)x.fillRect(5+k*25.6+6,7,12,12)});holeT.wrapS=THREE.ClampToEdgeWrapping;
+const hdrM=[yel,yel,TMx(holeT,{roughness:.5}),yel,yel,yel];
+[0.889,-0.889].forEach(z=>box(5.2,0.85,0.26,hdrM,shield,PX,SHY+0.5,z));[2.2,-2.2].forEach(z=>box(5.2,0.85,0.26,hdrM,shield,PX,SHY+0.5,z));/* outer header rows = wire terminals */
+const pico=grp(shield,PX,SHY+0.95,0);
+const picoT=tex(612,252,(x,w,h)=>{x.fillStyle='#2f9e55';x.fillRect(0,0,w,h);
+ x.strokeStyle='#3fb468';x.lineWidth=2;for(let k=0;k<14;k++){x.beginPath();x.moveTo(120+k*24,40);x.lineTo(150+k*20,h-40);x.stroke()}
+ x.fillStyle='#d8b863';for(let i=0;i<20;i++){x.beginPath();x.arc(20+i*30.5,9,8,0,7);x.fill();x.beginPath();x.arc(20+i*30.5,h-9,8,0,7);x.fill()}
+ x.fillStyle='#1b1b1b';for(let i=0;i<20;i++){x.beginPath();x.arc(20+i*30.5,9,3.5,0,7);x.fill();x.beginPath();x.arc(20+i*30.5,h-9,3.5,0,7);x.fill()}
+ x.fillStyle='#161616';x.fillRect(240,82,92,92);x.strokeStyle='#555';x.strokeRect(244,86,84,84);x.fillStyle='#c9c9c9';x.font='bold 12px Arial';x.fillText('RP2350',262,140);
+ x.fillStyle='#b52f4b';x.beginPath();x.arc(286,112,9,0,7);x.fill();
+ x.fillStyle='#1d1d1d';x.fillRect(170,120,36,30);x.fillRect(360,96,26,40);
+ x.fillStyle='#f4f4f4';x.fillRect(96,112,30,30);x.fillStyle='#e9e9e9';x.font='bold 11px Arial';x.fillText('BOOTSEL',84,160);
+ x.fillStyle='#f0f0f0';x.font='bold 20px Arial';x.save();x.translate(420,200);x.rotate(-Math.PI/2);x.fillText('Pico 2 W',0,0);x.restore();
+ x.fillStyle='#e6e6e6';x.font='bold 11px Arial';[[1,'GP0'],[3,'GND'],[21,'GP16'],[26,'GP20'],[27,'GP21'],[36,'3V3'],[38,'GND'],[40,'VBUS']].forEach(([n,t])=>{const i=n<=20?n-1:40-n;x.fillText(t,10+i*30.5,n<=20?h-24:34)})});
+const picoG=MS(0x2f9e55);
+box(5.1,0.1,2.1,[picoG,picoG,TMx(picoT),picoG,picoG,picoG],pico,0,0,0);box(0.8,0.3,0.75,MS(0xc6c6c6,{metalness:.8,roughness:.3}),pico,-2.35,0.2,0);
+/* Pico 2 W: silver Wi-Fi/Bluetooth shield can near the end, gold-tipped header pins under the board */
+const canT=tex(128,128,(x,w,h)=>{const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'#d9dbde');g.addColorStop(1,'#a9adb2');x.fillStyle=g;x.fillRect(0,0,w,h);x.strokeStyle='#8e9297';x.lineWidth=3;x.strokeRect(4,4,w-8,h-8)});
+box(1.05,0.13,1.15,[MS(0xb8bcc1,{metalness:.9,roughness:.3}),MS(0xb8bcc1,{metalness:.9,roughness:.3}),TMx(canT,{metalness:.8,roughness:.3}),MS(0xb8bcc1,{metalness:.9}),MS(0xb8bcc1,{metalness:.9}),MS(0xb8bcc1,{metalness:.9})],pico,1.55,0.11,-0.1);
+for(let n=1;n<=40;n++){const [px,pz]=pinXZ(n);cyl(0.035,0.5,MS(0xd8b863,{metalness:.85,roughness:.3}),pico,px-PX,-0.3,pz,6)}
+const picoLedM=MS(0x1b4a1b,{emissive:0x2bff5a,emissiveIntensity:0});box(0.12,0.08,0.06,picoLedM,pico,-1.8,0.1,0.5);
+const usb=tube([V3(-12.8,SHY+1.1,6),V3(-20,1.5,6),V3(-40,0.8,20),V3(-60,0.8,30)],0.28,MS(0x202224),bench);
+/* port highlights */
+const hiM=new THREE.MeshBasicMaterial({color:0xffd54a});const portHi={};
+function showPort(name,n){if(portHi[name])shield.remove(portHi[name]);const [x,z]=pinXZ(n);const r=new THREE.Mesh(new THREE.TorusGeometry(0.2,0.05,8,20),hiM);r.rotation.x=Math.PI/2;r.position.set(x,SHY+1.08,z);shield.add(r);portHi[name]=r;const s=label(name+' · pin '+n);s.position.set(x,SHY+2.6,z*1.8);r.add(s);s.position.set(0,1.4,0)}
+function label(t){const tx=tex(256,64,(x,w,h)=>{x.fillStyle='#3d342c';x.beginPath();x.roundRect?x.roundRect(2,2,w-4,h-4,18):x.rect(2,2,w-4,h-4);x.fill();x.fillStyle='#fff';x.font='bold 30px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(t,w/2,h/2+1)});const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false}));s.scale.set(2.6,0.65,1);s.renderOrder=5;return s}
+/* ================== night lighting ================== */
+SC.background=new THREE.Color(0x0c121c);SC.fog=new THREE.Fog(0x0c121c,500,2300);
+hemi.color.set(0x9db4d8);hemi.groundColor.set(0x1a1f14);hemi.intensity=.3;
+sunL.color.set(0xb9cdf0);sunL.intensity=.35;sunL.position.set(-500,700,-300);/* moonlight */
+lampL.color.set(0xffd9a0);lampL.intensity=.7;lampL.distance=260;lampL.position.set(-10,70,30);/* desk lamp over the bench */
+const benchSpot=new THREE.SpotLight(0xfff0d8,.55,300,0.7,0.5,1.2);benchSpot.position.set(10,90,40);benchSpot.target.position.set(0,0,0);SC.add(benchSpot);SC.add(benchSpot.target);
+/* desk lamp model */
+(()=>{const g=grp(SC,-50,0,-28);const m=MS(0x2a2c30,{metalness:.6,roughness:.4});cyl(7,1.5,m,g,0,0.8,0);const a=cyl(0.8,48,m,g,0,24,0);a.rotation.z=0.25;const b=cyl(0.8,40,m,g,14,52,0);b.rotation.z=-1.1;const sh=new THREE.Mesh(new THREE.ConeGeometry(7,10,24,1,true),MS(0x2a2c30,{metalness:.6,side:THREE.DoubleSide}));sh.position.set(34,62,0);sh.rotation.z=0.9;g.add(sh);const bulb=new THREE.Mesh(new THREE.SphereGeometry(2.4,12,10),new THREE.MeshBasicMaterial({color:0xfff2cf}));bulb.position.set(36,58,0);g.add(bulb)})();
+/* ground: grass meadow */
+const grassT=tex(512,512,(x,w,h)=>{x.fillStyle='#1d2a17';x.fillRect(0,0,w,h);for(let i=0;i<6000;i++){const g=40+Math.random()*50|0;x.strokeStyle=`rgba(${g*0.5|0},${g},${g*0.35|0},.55)`;x.beginPath();const px=Math.random()*w,py=Math.random()*h;x.moveTo(px,py);x.lineTo(px+(Math.random()-.5)*4,py-4-Math.random()*6);x.stroke()}});grassT.wrapS=grassT.wrapT=THREE.RepeatWrapping;grassT.repeat.set(30,30);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(6000,6000),new THREE.MeshStandardMaterial({map:grassT,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-80;ground.receiveShadow=true;SC.add(ground);
+/* research tent floor under the bench */
+const mat=box(240,0.6,200,MS(0x3a352c,{roughness:.95}),SC,0,-79.6,0);
+/* stars and moon */
+(()=>{const n=900,g=new THREE.BufferGeometry(),p=new Float32Array(n*3);for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,e=Math.random()*1.2+0.15,r=2800;p[i*3]=r*Math.cos(e)*Math.cos(a);p[i*3+1]=r*Math.sin(e);p[i*3+2]=r*Math.cos(e)*Math.sin(a)}g.setAttribute('position',new THREE.BufferAttribute(p,3));SC.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xdfe8ff,size:5,sizeAttenuation:true,fog:false})))})();
+const moon=new THREE.Mesh(new THREE.SphereGeometry(70,24,16),new THREE.MeshBasicMaterial({color:0xf3f0dc,fog:false}));moon.position.set(-900,1200,-2200);SC.add(moon);
+const moonGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:tex(128,128,(x,w,h)=>{const g=x.createRadialGradient(64,64,10,64,64,64);g.addColorStop(0,'rgba(255,250,220,.6)');g.addColorStop(1,'rgba(255,250,220,0)');x.fillStyle=g;x.fillRect(0,0,w,h)}),fog:false,depthWrite:false}));moonGlow.scale.set(520,520,1);moonGlow.position.copy(moon.position);SC.add(moonGlow);
+/* trees and bushes around the field */
+const FIELD=V3(0,-80,-520);/* centre of the animal trail */
+(()=>{const trunkM=MS(0x3b2a1c,{roughness:1}),pineM=[MS(0x10241a,{roughness:.95}),MS(0x152c1d,{roughness:.95}),MS(0x0d1d15,{roughness:.95})],bushM=MS(0x16291a,{roughness:1});
+ const rnd=(a,b)=>a+Math.random()*(b-a);
+ for(let i=0;i<70;i++){const a=rnd(-2.6,-0.5),r=rnd(700,1700);const x=Math.cos(a)*r,z=Math.sin(a)*r-200;if(Math.abs(x)<240&&z>-760)continue;const g=grp(SC,x,-80,z);const hgt=rnd(260,520);cyl(10,hgt*0.3,trunkM,g,0,hgt*0.15,0,8);for(let k=0;k<3;k++){const c=new THREE.Mesh(new THREE.ConeGeometry(hgt*(0.3-k*0.07),hgt*0.45,9),pineM[k%3]);c.position.y=hgt*(0.38+k*0.2);c.castShadow=true;g.add(c)}}
+ for(let i=0;i<40;i++){const x=rnd(-900,900),z=rnd(-1000,-680);const b=new THREE.Mesh(new THREE.SphereGeometry(rnd(25,55),10,8),bushM);b.scale.y=0.6;b.position.set(x,-80,z);SC.add(b)}
+ /* tall grass tufts near the trail */
+ const tuftM=MS(0x2d4a22,{roughness:1});for(let i=0;i<160;i++){const t=new THREE.Mesh(new THREE.ConeGeometry(3,rnd(14,30),4),tuftM);t.position.set(rnd(-700,700),-72,rnd(-760,-300));SC.add(t)}
+ /* fence of the conservation area */
+ const fm=MS(0x5a4632,{roughness:.9});for(let x=-800;x<=800;x+=160){cyl(5,120,fm,SC,x,-20,-820,8)}const rail=box(1600,6,4,fm,SC,0,10,-820);box(1600,6,4,fm,SC,0,-30,-820)})();
+/* the field detector: a wooden post with a weatherproof box (PIR dome) and an RGB beacon */
+const post=grp(SC,0,-80,-330);post.rotation.y=Math.PI;
+cyl(6,150,MS(0x6b4e33,{roughness:.9}),post,0,75,0,10);
+box(26,30,14,MS(0x6d7276,{roughness:.5,metalness:.3}),post,0,150,4);
+const fresnelT=tex(256,256,(x,w,h)=>{x.fillStyle='#f4f6f7';x.fillRect(0,0,w,h);x.strokeStyle='#c9d0d6';x.lineWidth=3;for(let i=1;i<9;i++){x.beginPath();x.arc(128,128,i*15,0,7);x.stroke()}for(let a=0;a<12;a++){x.beginPath();x.moveTo(128,128);x.lineTo(128+130*Math.cos(a*Math.PI/6),128+130*Math.sin(a*Math.PI/6));x.stroke()}});
+const fieldDome=new THREE.Mesh(new THREE.SphereGeometry(8,24,16,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({map:fresnelT,roughness:.35,transparent:true,opacity:.95}));fieldDome.rotation.x=Math.PI/2;fieldDome.position.set(0,150,11);post.add(fieldDome);
+const beaconM=new THREE.MeshStandardMaterial({color:0x333333,emissive:0x000000,roughness:.2,transparent:true,opacity:.92});const beacon=new THREE.Mesh(new THREE.SphereGeometry(7,20,14),beaconM);beacon.position.set(0,172,4);post.add(beacon);
+const beaconL=new THREE.PointLight(0xff0000,0,420,1.6);beaconL.position.set(0,176,10);post.add(beaconL);
+/* small solar panel */
+(()=>{const p=box(30,1.2,20,MS(0x1d2b52,{metalness:.5,roughness:.25}),post,0,192,-4);p.rotation.x=-0.5})();
+/* PIR sensing zone on the ground */
+const zoneM=new THREE.MeshBasicMaterial({color:0xf2c230,transparent:true,opacity:.11,depthWrite:false,side:THREE.DoubleSide});
+const zone=new THREE.Mesh(new THREE.CircleGeometry(420,40,Math.PI/2-0.95,1.9),zoneM);zone.rotation.x=-Math.PI/2;zone.position.set(0,-79,-330);SC.add(zone);
+/* trail */
+const trailT=tex(512,64,(x,w,h)=>{x.fillStyle='#4a3b28';x.fillRect(0,0,w,h);for(let i=0;i<500;i++){x.fillStyle=`rgba(30,22,12,${Math.random()*.3})`;x.fillRect(Math.random()*w,Math.random()*h,3,3)}});
+const trail=new THREE.Mesh(new THREE.PlaneGeometry(1800,70),new THREE.MeshStandardMaterial({map:trailT,roughness:1}));trail.rotation.x=-Math.PI/2;trail.position.set(0,-79.5,-560);SC.add(trail);
+
+/* ================== bench parts: PIR module and RGB LED ================== */
+/* PIR motion sensor module (black board, white Fresnel dome, 3-pin header S V G) */
+const pir=grp(bench,11,0,-7);pir.rotation.y=-0.35;
+const pirT=tex(320,240,(x,w,h)=>{x.fillStyle='#141414';x.fillRect(0,0,w,h);x.fillStyle='#d9b96a';[[18,18],[w-18,18],[18,h-18],[w-18,h-18]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,9,0,7);x.fill()});x.fillStyle='#141414';[[18,18],[w-18,18],[18,h-18],[w-18,h-18]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,4,0,7);x.fill()});
+ x.fillStyle='#f2c230';x.font='bold 16px Arial';x.fillText('S',w-34,70);x.fillText('V',w-34,128);x.fillText('G',w-34,186);x.fillStyle='#e8e8e8';x.font='bold 13px Arial';x.fillText('PIR Motion',30,h-12);x.fillText('PYE_IR',190,h-12)});
+box(3.2,0.16,2.4,[MS(0x141414),MS(0x141414),TMx(pirT),MS(0x141414),MS(0x141414),MS(0x141414)],pir,0,0.4,0);
+box(1.7,0.25,1.7,MS(0xf0f0f0,{roughness:.5}),pir,-0.3,0.6,0);
+const pirDome=new THREE.Mesh(new THREE.SphereGeometry(0.78,28,16,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({map:fresnelT,roughness:.3,transparent:true,opacity:.96}));pirDome.position.set(-0.3,0.72,0);pirDome.castShadow=true;pir.add(pirDome);
+const PPIN={};[['S',-0.55],['V',0],['G',0.55]].forEach(([k,z])=>{const g=grp(pir,1.55,0.48,z);box(0.25,0.25,0.25,MS(0x161616),g,0,0,0);box(0.7,0.06,0.06,MS(0xd4b45a,{metalness:.8}),g,0.45,0,0);PPIN[k]=g});
+/* header positions of the right-hand 3-pin rows (G, 3V3, S) */
+function hdrPos(gp,col){const i=HROWS.indexOf(gp);const x={G:3.35,'3V3':3.65,S:3.95}[col];shield.updateMatrixWorld();return shield.localToWorld(V3(x,SHY+0.68,-3.55+i*0.52))}
+/* RGB LED: water-clear 5 mm LED with four legs; the long leg is GND */
+const rgbG=grp(shield,0,0,0);
+const rgbBodyM=new THREE.MeshStandardMaterial({color:0xf4f6f8,transparent:true,opacity:.6,roughness:.1,emissive:0x000000});
+(()=>{const top=SHY+0.95;const [x2]=pinXZ(2),[x5]=pinXZ(5);const cx=(x2+x5)/2,z=2.2;rgbG.position.set(cx,top,z);
+ const legM=MS(0xc9ccd0,{metalness:.9,roughness:.3});[2,3,4,5].forEach(n=>{const [px]=pinXZ(n);const h=n===3?2.3:2.0;const l=cyl(0.025,h,legM,rgbG,px-cx,h/2-0.3,0,6)});
+ const body=cyl(0.25,0.55,rgbBodyM,rgbG,0,2.2,0,20);const cap=new THREE.Mesh(new THREE.SphereGeometry(0.25,20,12,0,Math.PI*2,0,Math.PI/2),rgbBodyM);cap.position.y=2.47;rgbG.add(cap);cyl(0.29,0.08,rgbBodyM,rgbG,0,1.95,0,20)})();
+const rgbL=new THREE.PointLight(0xffffff,0,40,1.8);rgbL.position.set(0,2.6,0);rgbG.add(rgbL);
+function placeRgb(on){rgbG.visible=!!on}
+let RGBNOW=[0,0,0];
+function setRGB(r,g,b){RGBNOW=[r,g,b];const k=Math.max(r,g,b);const c=new THREE.Color(r,g,b);rgbBodyM.emissive.copy(c);rgbBodyM.emissiveIntensity=k?2.2:0;rgbBodyM.opacity=k?.92:.6;rgbBodyM.color.set(k?0xffffff:0xf4f6f8);rgbL.color.copy(k?c.clone().multiplyScalar(1/k):c);rgbL.intensity=k*2.2;
+ beaconM.emissive.copy(c);beaconM.emissiveIntensity=k?1.6:0;beaconL.color.copy(k?c.clone().multiplyScalar(1/k):c);beaconL.intensity=k*3;zoneM.color.set(k&&r>g&&r>b?0xff5a4a:0xf2c230);
+ const css=`rgb(${Math.round(r*255)},${Math.round(g*255)},${Math.round(b*255)})`;const o=$('orb');o.style.background=k?`radial-gradient(circle at 35% 30%,#ffffffaa,${css} 45%,${css})`:'';o.style.boxShadow=k?`0 0 28px 6px ${css}`:'';$('orbName').textContent=colorName(r,g,b)}
+function colorName(r,g,b){const k=Math.max(r,g,b);if(k<0.02)return 'Off';const n=[r,g,b].map(v=>v/k);const hi=n.map(v=>v>0.55);if(hi.every(Boolean))return 'White';if(hi[0]&&hi[1])return 'Yellow';if(hi[0]&&hi[2])return 'Purple';if(hi[1]&&hi[2])return 'Cyan';if(hi[0])return 'Red';if(hi[1])return 'Green';return 'Blue'}
+/* wires: PIR (S yellow, V red, G black) to the 3-pin header row */
+const wireG=grp(bench);
+function wireBetween(a,b,col,lift){const mid=V3((a.x+b.x)/2,Math.max(a.y,b.y)+2.5+lift,(a.z+b.z)/2);tube([a,V3(a.x+(b.x>a.x?0.6:-0.6),a.y+0.4,a.z),mid,V3(b.x,b.y+1.4,b.z),b],0.08,MS(col,{roughness:.5}),wireG);box(0.22,0.8,0.22,MS(0x111111),wireG,b.x,b.y+0.4,b.z);box(0.22,0.8,0.22,MS(0x111111),wireG,a.x+0.35,a.y,a.z).rotation.z=Math.PI/2}
+function drawWires(){while(wireG.children.length){const m=wireG.children.pop();m.geometry&&m.geometry.dispose()}
+ Object.entries(st.pw).forEach(([k,v])=>{if(!v)return;const [gp,col]=v.split(':');pir.updateMatrixWorld();const a=PPIN[k].localToWorld(V3(0.8,0,0));wireBetween(a,hdrPos(gp,col),{S:0xf2c230,V:0xd8322f,G:0x1d2024}[k],k==='S'?0.9:k==='V'?0.5:0.1)})}
+/* hand that waves over the PIR */
+const hand=grp(bench,30,9,-7);hand.visible=false;
+(()=>{const skin=MS(0xe0b08a,{roughness:.65});const palm=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),skin);palm.scale.set(3.6,1.1,3.2);hand.add(palm);
+ [-1.5,-0.5,0.5,1.5].forEach((z,i)=>{const len=2.6+(i===1||i===2?0.5:0);const f=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,len,10),skin);f.rotation.z=Math.PI/2;const fx=-3.4-len/2-(i===1||i===2?0.25:0);f.position.set(fx,0.1,z);hand.add(f);const tip=new THREE.Mesh(new THREE.SphereGeometry(0.42,10,8),skin);tip.position.set(fx-len/2,0.1,z);hand.add(tip)});
+ const th=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,2.4,10),skin);th.rotation.set(Math.PI/2,0,0.6);th.position.set(-1.4,0,2.9);hand.add(th);
+ const sl=cyl(2.2,8,MS(0x2d5fa8,{roughness:.8}),hand,5.8,0,0,16);sl.rotation.z=Math.PI/2})();
+let handAnim=null;
+function waveHand(){hand.visible=true;handAnim={t:0}}
+/* ================== animals for the field trials ================== */
+const animals=[];
+function makeAnimal(kind){const g=grp(SC,-900,-80,-560);const C={coyote:{c:0x8a7660,b:0xc8b8a0,L:70,H:58,s:1},cat:{c:0xc9823f,b:0xf0d2a8,L:40,H:26,s:1},rabbit:{c:0x8f857a,b:0xe9e3da,L:30,H:24,s:1}}[kind];
+ const m=MS(C.c,{roughness:.9}),mb=MS(C.b,{roughness:.9});const legs=[];
+ const body=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),m);body.scale.set(C.L/2,C.H*0.28,C.H*0.26);body.position.y=C.H*0.62;g.add(body);body.castShadow=true;
+ const belly=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),mb);belly.scale.set(C.L*0.4,C.H*0.18,C.H*0.2);belly.position.y=C.H*0.52;g.add(belly);
+ const head=grp(g,C.L*0.52,C.H*0.82,0);const hm=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),m);hm.scale.set(C.H*0.22,C.H*0.2,C.H*0.19);head.add(hm);
+ if(kind!=='rabbit'){const sn=new THREE.Mesh(new THREE.ConeGeometry(C.H*0.1,C.H*(kind==='coyote'?0.32:0.14),10),mb);sn.rotation.z=-Math.PI/2;sn.position.x=C.H*0.24;head.add(sn)}
+ const earH=kind==='rabbit'?C.H*0.55:C.H*0.18;[-1,1].forEach(sd=>{const e=new THREE.Mesh(new THREE.ConeGeometry(kind==='rabbit'?C.H*0.06:C.H*0.07,earH,8),m);e.position.set(-C.H*0.02,C.H*0.18+earH/2,sd*C.H*0.09);e.rotation.x=sd*0.15;head.add(e)});
+ [-1,1].forEach(sd=>{const ey=new THREE.Mesh(new THREE.SphereGeometry(C.H*0.028,8,6),new THREE.MeshBasicMaterial({color:0xd7ff8a}));ey.position.set(C.H*0.17,C.H*0.05,sd*C.H*0.09);head.add(ey)});/* eyeshine at night */
+ for(let i=0;i<4;i++){const px=(i<2?1:-1)*C.L*0.3,pz=(i%2?1:-1)*C.H*0.13;const hip=grp(g,px,C.H*0.55,pz);const lg=cyl(C.H*0.05,C.H*0.55,m,hip,0,-C.H*0.27,0,8);legs.push(hip)}
+ const tail=new THREE.Mesh(kind==='rabbit'?new THREE.SphereGeometry(C.H*0.12,10,8):new THREE.ConeGeometry(C.H*(kind==='coyote'?0.12:0.05),C.L*(kind==='coyote'?0.45:0.55),8),kind==='rabbit'?mb:m);
+ if(kind==='rabbit')tail.position.set(-C.L*0.52,C.H*0.66,0);else{tail.position.set(-C.L*0.62,C.H*(kind==='coyote'?0.5:0.78),0);tail.rotation.z=kind==='coyote'?-1.15:-0.5}g.add(tail);
+ g.traverse(o=>{if(o.isMesh)o.castShadow=true});return{g,legs,kind,head}}
+function sendAnimal(kind,onEnter,onLeave){const a=makeAnimal(kind);const sp={coyote:150,cat:70,rabbit:110}[kind];const z=-460-Math.random()*120;a.g.position.set(-1100,-80,z);a.sp=sp;a.t=0;a.inZone=false;a.onEnter=onEnter;a.onLeave=onLeave;animals.push(a);return a}
+function animalsStep(dt){for(let i=animals.length-1;i>=0;i--){const a=animals[i];a.t+=dt;a.g.position.x+=a.sp*dt;const ph=a.t*(a.kind==='rabbit'?9:a.kind==='cat'?5:8);
+  if(a.kind==='rabbit'){a.g.position.y=-80+Math.abs(Math.sin(ph))*14;a.legs.forEach((l,k)=>l.rotation.z=Math.sin(ph)*0.6*(k<2?1:-1))}else a.legs.forEach((l,k)=>l.rotation.z=Math.sin(ph+(k%2?Math.PI:0)+(k<2?0:Math.PI/2))*0.55);
+  a.head.rotation.z=Math.sin(ph*0.5)*0.05;
+  const dx=a.g.position.x-post.position.x,dz=a.g.position.z-post.position.z;const ang=Math.atan2(dx,-dz),dist=Math.hypot(dx,dz);const inz=dist<420&&Math.abs(ang)<0.95;
+  if(inz&&!a.inZone){a.inZone=true;a.onEnter&&a.onEnter(a)}if(!inz&&a.inZone){a.inZone=false;a.onLeave&&a.onLeave(a)}
+  if(a.g.position.x>1100){SC.remove(a.g);animals.splice(i,1)}}}
+/* ================== camera ================== */
+
+const cam={th:0.5,ph:1.0,r:42,tg:V3(2,0,0),anim:null};
+const VIEWS={bench:[0.55,0.98,44,[3,0,-2]],top:[0,0.05,32,[2,0,-2]],led:[0.7,0.95,13,[-11.6,3,7.6]],field:[0.8,1.26,520,[40,-20,-470]]};
+function camApply(){const {th,ph,r,tg}=cam;CAM.position.set(tg.x+r*Math.sin(ph)*Math.sin(th),tg.y+r*Math.cos(ph),tg.z+r*Math.sin(ph)*Math.cos(th));CAM.lookAt(tg)}
+function setView(v){const [th,ph,r,t]=VIEWS[v];cam.anim={f:{th:cam.th,ph:cam.ph,r:cam.r,tg:cam.tg.clone()},t:{th,ph,r,tg:V3(...t)},k:0};$$('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v))}
+$$('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+(()=>{let drag=null;cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointermove',e=>{if(!drag)return;cam.th-=(e.clientX-drag.x)*0.006;cam.ph=Math.max(0.05,Math.min(1.5,cam.ph-(e.clientY-drag.y)*0.006));drag={x:e.clientX,y:e.clientY};cam.anim=null});cv.addEventListener('pointerup',()=>drag=null);
+ cv.addEventListener('wheel',e=>{e.preventDefault();cam.r=Math.max(8,Math.min(1400,cam.r*(1+Math.sign(e.deltaY)*0.1)));cam.anim=null},{passive:false})})();
+function resize(){const w=cv.clientWidth,h=cv.clientHeight;R3.setSize(w,h,false);CAM.aspect=w/h;CAM.updateProjectionMatrix()}addEventListener('resize',resize);
+/* ================== Thonny editor (one, moved into each code mission) ================== */
+function hl(src){const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');return src.split('\n').map(line=>{let out='';const re=/(#.*$)|("([^"\\]|\\.)*"?|'([^'\\]|\\.)*'?)|\b(0x[0-9a-fA-F]+|\d+\.?\d*)\b|\b(from|import|as|while|for|in|if|elif|else|try|except|True|False|None|and|or|not|break|def|return)\b|\b([A-Za-z_]\w*)(?=\()/g;let i=0,m;
+ while((m=re.exec(line))){out+=esc(line.slice(i,m.index));const t=esc(m[0]);out+=m[1]?`<span class="c">${t}</span>`:m[2]?`<span class="s">${t}</span>`:m[5]?`<span class="m">${t}</span>`:m[6]?`<span class="k">${t}</span>`:`<span class="fn">${t}</span>`;i=m.index+m[0].length;if(!m[0].length)re.lastIndex++}return out+esc(line.slice(i))}).join('\n')}
+const TH=(()=>{const el=document.createElement('div');el.className='thonny';el.innerHTML=`<div class="th-bar"><button data-a="files" type="button">🗂 View → Files</button><button data-a="save" type="button">💾 Save</button><button class="run" data-a="run" type="button">▶ Run</button><button class="stop" data-a="stop" type="button">■ Stop</button><button data-a="pkgs" type="button">🧰 Tools → Manage packages</button><span class="sp"></span><button data-a="newc" type="button">📄 Challenge.py</button></div>
+ <div class="th-main"><div class="th-files" hidden><h5>This computer</h5><div class="pc"></div><h5>RP2040 device</h5><div class="pf"></div></div><div style="min-width:0"><div class="th-tabs"></div><div class="ed"><div class="gut">1</div><div class="edw"><pre aria-hidden="true"></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Code editor"></textarea></div></div></div></div>
+ <div class="shell"><div class="h"><span>Shell</span><button class="chipb" data-a="clr" type="button" style="padding:1px 8px;font-size:11px">Clear</button></div><pre aria-live="polite"></pre></div>
+ <div class="th-status"><select aria-label="Interpreter"><option value="py">Local Python 3 · Thonny's Python</option><option value="mpy">MicroPython (RP2040) · Board in FS mode</option></select></div>`;
+ const T={el,ta:el.querySelector('textarea'),pre:el.querySelector('.edw pre'),gut:el.querySelector('.gut'),sh:el.querySelector('.shell pre'),sel:el.querySelector('select'),errLine:0};
+ T.paint=()=>{const v=T.ta.value;let h=hl(v);if(T.errLine){const L=h.split('\n');if(L[T.errLine-1]!=null)L[T.errLine-1]=`<span class="errl">${L[T.errLine-1]||' '}</span>`;h=L.join('\n')}T.pre.innerHTML=h+'\n';T.gut.textContent=v.split('\n').map((_,i)=>i+1).join('\n');const n=v.split('\n').length;T.ta.style.height=T.pre.style.minHeight=(n*1.55+1.2)+'em'};
+ T.print=(s,cls)=>{const sp=document.createElement('span');if(cls)sp.className=cls;sp.textContent=s;T.sh.appendChild(sp);while(T.sh.childNodes.length>300)T.sh.removeChild(T.sh.firstChild);T.sh.scrollTop=T.sh.scrollHeight};
+ T.load=f=>{st.cur=f;if(!st.open.includes(f))st.open.push(f);save();T.ta.value=st.code[f]!=null?st.code[f]:PROG[f]||'';T.errLine=0;T.paint();T.tabs()};
+ T.tabs=()=>{el.querySelector('.th-tabs').innerHTML=st.open.map(f=>`<button type="button" class="${f===st.cur?'on':''}" data-tab="${f}">${f.replace('_Predator_Detector','')}</button>`).join('')};
+ T.files=()=>{el.querySelector('.pc').innerHTML=FILES_PC.concat(['Challenge.py']).map(f=>`<button class="f" type="button" data-f="${f}">🐍 ${f} ⋯</button>`).join('');el.querySelector('.pf').innerHTML=st.ifc==='mpy'?(['📁 lib/'].concat(st.pz?['   📁 picozero/']:[]).concat(['🐍 main.py']).map(f=>`<div class="f">${f}</div>`).join('')):'<div class="f" style="color:var(--mute)">(not connected)</div>'};
+ T.ta.addEventListener('input',()=>{T.errLine=0;T.paint();st.code[st.cur]=T.ta.value;save()});
+ T.ta.addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();const s=T.ta.selectionStart;T.ta.setRangeText('    ',s,T.ta.selectionEnd,'end');T.ta.dispatchEvent(new Event('input'))}
+  if(e.key==='Enter'){e.preventDefault();const s=T.ta.selectionStart;const line=T.ta.value.slice(0,s).split('\n').pop();let ind=line.match(/^ */)[0];if(/:\s*$/.test(line))ind+='    ';T.ta.setRangeText('\n'+ind,s,T.ta.selectionEnd,'end');T.ta.dispatchEvent(new Event('input'))}if(e.key==='F5'){e.preventDefault();run()}});
+ T.sel.value=st.ifc;T.sel.onchange=()=>{st.ifc=T.sel.value;save();T.files();T.print(st.ifc==='mpy'?'\nMicroPython v1.22.2 on 2024-02-22; Raspberry Pi Pico with RP2040\nType "help()" for more information.\n>>> ':'\nPython 3.10.11 (Thonny\'s Python)\n>>> ','dim');checks()};
+ el.addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-tab],[data-f]');if(!b)return;
+  if(b.dataset.tab){T.load(b.dataset.tab);return}
+  if(b.dataset.f){const f=b.dataset.f;el.querySelectorAll('.menu').forEach(m=>m.remove());const m=document.createElement('div');m.className='menu';m.innerHTML=`<button type="button" data-m="open">Open in Thonny</button><button type="button" data-m="x">Cancel</button>`;const r=b.getBoundingClientRect(),pr=el.getBoundingClientRect();m.style.left=(r.left-pr.left+30)+'px';m.style.top=(r.bottom-pr.top)+'px';el.style.position='relative';el.appendChild(m);
+   m.onclick=ev=>{const k=ev.target.dataset.m;m.remove();if(k==='open'){T.load(f);T.print(`\n(Opened ${f})\n`,'dim');checks()}};return}
+  const a=b.dataset.a;if(a==='run')run();if(a==='stop'&&runner.g)runner.finish(true);if(a==='save'){T.print(`\n(Saved ${st.cur})\n`,'dim');SND.click()}if(a==='clr')T.sh.textContent='';if(a==='newc'){T.load('Challenge.py')}
+  if(a==='pkgs'){pkgDialog();return}if(a==='files'){const f=el.querySelector('.th-files');f.hidden=!f.hidden;if(!f.hidden&&!st.files){st.files=1;save();checks()}}});
+ T.ta.addEventListener('scroll',()=>{T.pre.scrollTop=T.ta.scrollTop});T.files();T.load(st.cur);return T})();
+
+function pkgDialog(){const el=TH.el;el.querySelectorAll('.menu,.pkg').forEach(m=>m.remove());const d=document.createElement('div');d.className='menu pkg';d.style.cssText='left:50%;top:40px;transform:translateX(-50%);width:min(420px,92%);padding:12px;gap:8px';
+ d.innerHTML=`<b style="font:800 15px var(--f-head)">Manage packages for Raspberry Pi Pico</b><div style="display:flex;gap:6px"><input class="inp" id="pkgQ" placeholder="Search on PyPI" value="" style="padding:5px 8px"><button type="button" class="btn" id="pkgS" style="padding:5px 12px">Search</button></div><div id="pkgR" style="font-size:14px;color:var(--mute)">Type a package name, for example <b>picozero</b>.</div><button type="button" data-m="close" style="align-self:flex-end">Close</button>`;
+ el.style.position='relative';el.appendChild(d);d.querySelector('#pkgQ').focus();
+ const search=()=>{const q=d.querySelector('#pkgQ').value.trim().toLowerCase();const r=d.querySelector('#pkgR');if(!q){return}
+  if(st.ifc!=='mpy'){r.innerHTML='<span style="color:var(--warn)">Thonny is not connected to the Pico. Choose "MicroPython (RP2040)" in the bottom-right corner first.</span>';SND.bad();return}
+  if(q!=='picozero'){r.innerHTML=`No results for <b>${q.replace(/</g,'')}</b>. The book uses <b>picozero</b>.`;return}
+  r.innerHTML=`<div style="border:1px solid var(--line);border-radius:10px;padding:8px;color:var(--ink)"><b>picozero</b> <small>Latest stable version: 0.4.2</small><br><small>A beginner-friendly library for using common electronics components with the Raspberry Pi Pico. Author: Raspberry Pi Foundation · License: MIT</small><br><button type="button" class="btn" id="pkgI" style="margin-top:6px;padding:5px 14px">${st.pz?'Installed ✓':'Install'}</button></div>`;
+  const b=r.querySelector('#pkgI');if(!st.pz)b.onclick=()=>{b.disabled=true;b.textContent='Installing…';setTimeout(()=>{st.pz=1;save();b.textContent='Installed ✓';TH.print('\nInstalling picozero 0.4.2 to /lib ... done.\n','dim');SND.ok();TH.files();checks()},900)}};
+ d.querySelector('#pkgS').onclick=search;d.querySelector('#pkgQ').onkeydown=e=>{if(e.key==='Enter')search()};d.querySelector('[data-m="close"]').onclick=()=>d.remove()}
+
+/* ================== PIR sensor model ================== */
+const PIR={out:0,until:0,rise:0,hist:[]};
+const DELAY=1.2,HOLD=2.6;/* seconds: response delay and how long the output stays HIGH */
+function pirTrigger(src){const now=performance.now()/1000;const row=pirRow();
+ if(row==null){$('pirTxt').textContent='PIR: no power';toast(Object.keys(st.pw).length?'The PIR is not wired correctly, so it cannot send a signal.':'Wire the PIR first (Part 1).');SND.bad();return false}
+ if(PIR.out){PIR.until=now+HOLD;return true}if(!PIR.rise)PIR.rise=now+DELAY;return true}
+function pirUpdate(){const now=performance.now()/1000;
+ if(PIR.rise&&now>=PIR.rise){PIR.rise=0;PIR.out=1;PIR.until=now+HOLD;onRise()}
+ if(PIR.out&&now>=PIR.until)PIR.out=0;
+ const row=pirRow();$('pirTxt').textContent=row==null?'PIR: no power':`PIR on GP${row}: ${PIR.out?'HIGH (motion!)':'LOW'}`}
+function onRise(){const row=pirRow();if(runner.stack.length&&runner.irqs[row])runner.pend.push(row)}
+/* ================== MicroPython hardware for the virtual Pico ================== */
+const DUTY={};function rgbOut(){if(!rgbOk()||!rgbG.visible){setRGB(0,0,0);return}const f=v=>Math.cbrt(Math.max(0,Math.min(65535,v||0))/65535);setRGB(f(DUTY[1]),f(DUTY[2]),f(DUTY[3]));$('orbVal').textContent=`R ${DUTY[1]||0} · G ${DUTY[2]||0} · B ${DUTY[3]||0}`}
+function makeCtx(o){o=o||{};const C={pending:null,
+ print:s=>{(o.onPrint||(x=>{TH.print(x);runner.prints.push([runner.simT,x,runner.stack.length>1])}))(s)},
+ importModule:(n,l)=>{
+  if(n==='time')return{__attrs:{sleep:{__fn:a=>{C.pending={sleep:Math.max(0,PyLite.num(a[0]))};return null}},sleep_ms:{__fn:a=>{C.pending={sleep:Math.max(0,PyLite.num(a[0]))/1000};return null}},ticks_ms:{__fn:()=>Math.floor((o.sim?o.sim():runner.simT)*1000)}}};
+  if(o.mode==='py'&&['machine','picozero'].includes(n))throw new PyLite.PyErr('ModuleNotFoundError',`No module named '${n}'`,l);
+  if(n==='picozero'){if(!o.headless&&!st.pz)throw new PyLite.PyErr('ImportError',"no module named 'picozero' (install it: Tools → Manage packages)",l);return{__attrs:{}}}
+  if(n==='machine'){
+   const mkPin=(id,l2)=>{if(id==='LED')id=25;id=PyLite.num(id);if(typeof id!=='number'||id<0||id>29)throw new PyLite.PyErr('ValueError','invalid pin',l2);let v=0;const self={__type:'Pin',__id:id,__repr:`Pin(GPIO${id})`};
+    const set=x=>{v=x?1:0;if(id===25){if(o.onLed)o.onLed(v);else{picoLedM.emissiveIntensity=v?2.5:0;$('pled').classList.toggle('on',!!v);runner.ledN++}}return null};
+    self.__attrs={value:{__fn:x=>x.length?set(PyLite.num(x[0])):(o.headless?(o.pirOut&&o.pirOut(id)):(id===pirRow()?PIR.out:0))},on:{__fn:()=>set(1)},off:{__fn:()=>set(0)},toggle:{__fn:()=>set(1-v)},
+     irq:{__fn:(a,kw)=>{const h=kw.handler||a[1];if(!h||!h.__def)throw new PyLite.PyErr('TypeError','handler must be a function',l2);(o.irqs||runner.irqs)[id]={handler:h,pin:self};return null}}};return self};
+   const Pin={__fn:(a)=>mkPin(a[0],l),__attrs:{OUT:1,IN:0,IRQ_RISING:1,IRQ_FALLING:2,PULL_UP:1,PULL_DOWN:2}};
+   const PWM={__fn:(a)=>{const p=a[0];if(!p||p.__type!=='Pin')throw new PyLite.PyErr('TypeError','PWM needs a Pin, for example PWM(Pin(1))',l);const id=p.__id;const D=o.duty||DUTY;D[id]=D[id]||0;
+    return{__type:'PWM',__attrs:{freq:{__fn:()=>null},duty_u16:{__fn:x=>{if(!x.length)return D[id];let v=Math.round(PyLite.num(x[0]));if(v<0||v>65535)throw new PyLite.PyErr('ValueError','duty must be from 0 to 65535',l);D[id]=v;if(!o.headless)rgbOut();else o.onPwm&&o.onPwm();return null}},deinit:{__fn:()=>{D[id]=0;if(!o.headless)rgbOut();return null}}}}}};
+   return{__attrs:{Pin,PWM}}}
+  throw new PyLite.PyErr('ImportError',`no module named '${n}'`,l)}};return C}
+/* runner: main program + interrupt handler (runs on top of the main program, like a real IRQ) */
+const runner={stack:[],ctx:null,wait:0,simT:0,prints:[],irqs:{},pend:[],ledN:0,file:'',handlerRuns:0,
+ step(){if(!this.stack.length)return;const now=performance.now();if(now<this.wait)return;let n=0;
+  try{for(;;){if(this.stack.length===1&&this.pend.length){const id=this.pend.shift(),h=this.irqs[id];if(h){this.stack.push(this.ctx.callGen(h.handler,[h.pin]));this.handlerRuns++;this.ledAtIrq=this.ledN}}
+   const g=this.stack[this.stack.length-1];const r=g.next();if(r.done){this.stack.pop();if(!this.stack.length){this.finish(false);return}if(this.stack.length===1)this.onHandlerEnd();continue}
+   const v=r.value;if(v.sleep!=null){this.simT+=v.sleep;this.wait=now+v.sleep*1000;return}if(++n>4000)return}}catch(e){this.fail(e)}},
+ onHandlerEnd(){checks('handler')},
+ finish(stopped){this.stack=[];TH.print(stopped?'\n──────\nKeyboardInterrupt: program stopped\n>>> ':'\n>>> ','dim');checks('end')},
+ fail(e){this.stack=[];if(e instanceof PyLite.PyErr){TH.print(`Traceback (most recent call last):\n  File "<stdin>", line ${e.line||'?'}, in <module>\n${e.type}: ${e.message}\n`,'er');TH.errLine=e.line||0;TH.paint();SND.bad()}else{TH.print('Error: '+e.message+'\n','er');console.error(e)}TH.print('>>> ','dim')}};
+function run(){if(runner.stack.length)runner.finish(true);TH.errLine=0;TH.paint();TH.print('\n>>> %Run -c $EDITOR_CONTENT\n','dim');if(st.ifc==='mpy')TH.print('\nMPY: soft reboot\n','dim');
+ for(const k in DUTY)DUTY[k]=0;rgbOut();runner.simT=0;runner.prints=[];runner.wait=0;runner.irqs={};runner.pend=[];runner.ledN=0;runner.handlerRuns=0;runner.file=st.cur;runner.colors=new Set();
+ try{runner.ctx=makeCtx({mode:st.ifc});runner.stack=[PyLite.run(TH.ta.value,runner.ctx)]}catch(e){runner.fail(e)}SND.click()}
+/* headless simulation for the checkers: events = times (s) when the PIR signal rises */
+function simulate(code,o){o=o||{};let simT=0;const prints=[],log=[],duty={},irqs={};let led=0,ledN=0,err=null,inH=false;const ev=(o.events||[]).slice();const pend=[];
+ const ctx=makeCtx({headless:true,mode:'mpy',sim:()=>simT,duty,irqs,onPrint:s=>prints.push([simT,s]),onLed:v=>{led=v;ledN++},pirOut:()=>0});
+ const col=()=>{const f=v=>(duty[v]||0)/65535;return[f(1),f(2),f(3)]};
+ try{const stack=[PyLite.run(code,ctx)];let n=0;
+  while(stack.length&&simT<=(o.maxT||30)&&++n<400000){while(ev.length&&simT>=ev[0]){ev.shift();pend.push(1)}
+   if(stack.length===1&&pend.length){pend.shift();const ids=Object.keys(irqs);if(ids.length){const h=irqs[ids[0]];stack.push(ctx.callGen(h.handler,[h.pin]));inH=true}}
+   const r=stack[stack.length-1].next();if(r.done){stack.pop();if(stack.length===1)inH=false;continue}
+   if(r.value.sleep!=null){log.push([simT,col(),inH]);simT+=r.value.sleep;if(!r.value.sleep)simT+=1e-4}}}catch(e){err=e}
+ log.push([simT,col(),inH]);return{prints,log,err,ledN}}
+function cname(c){const k=Math.max(...c);if(k<0.005)return'Off';return colorName(...c.map(v=>Math.cbrt(v)))}
+
+/* ================== Thonny tasks ================== */
+const T1=[{k:'ifc',t:'Choose MicroPython (RP2040)',d:'Bottom-right corner of Thonny.'},{k:'open1',t:'Open Project_2a_Predator_Detector.py',d:'Click 🗂 View → Files, then the file ⋯ → Open.'},{k:'run1',t:'Run it and wave your hand',d:'The shell prints "Possible predator in range!" (wait 2–3 seconds).'},{k:'blink',t:'Delete the # on line 10 and run again',d:'Now the LED in the top-left corner of the Pico blinks quickly when motion is detected.'},{k:'pz',t:'Install picozero',d:'🧰 Tools → Manage packages, search "picozero", Install. Needed for Part 2.'}];
+const T2=[{k:'run2',t:'Run Project_2b and wave',d:'Does the LED turn the colour you predicted?'},{k:'blue',t:'Make it blue',d:'Step 3: change setColor() inside pir_handler() so the LED turns blue when a predator is detected. Run and wave again.'}];
+function drawTasks(){const mk=(L,id)=>{const e=$(id);if(e)e.innerHTML=L.map(x=>`<div class="task ${st.t[x.k]?'ok':''}"><span class="ck">${st.t[x.k]?'✓':''}</span><div><b>${x.t}</b><small>${x.d}</small></div></div>`).join('')};mk(T1,'t1');mk(T2,'t2')}
+function tick(k,label){if(!st.t[k]){st.t[k]=1;save();SND.ok();toast('✔ '+label)}drawTasks();checkDone()}
+function checks(why){if(st.ifc==='mpy')tick('ifc','Interpreter: MicroPython (RP2040)');if(st.open.includes('Project_2a_Predator_Detector.py')&&st.cur==='Project_2a_Predator_Detector.py'&&(st.files||why==='open'))tick('open1','Project_2a is open');if(st.pz)tick('pz','picozero installed');
+ if(why==='handler'){const f=runner.file||'';const hp=runner.prints.some(p=>/predator/i.test(p[1]));
+  if(/2a/.test(f)&&hp)tick('run1','Motion detected!');if(/2a/.test(f)&&runner.ledN-(runner.ledAtIrq||0)>=8)tick('blink','The Pico LED blinks quickly');
+  if(/2b/.test(f)&&runner.colors.has('Red'))tick('run2','Red alarm!');if(runner.colors.has('Blue')&&/2b|Challenge/.test(f))tick('blue','Blue alarm!')}}
+setInterval(()=>{if(runner.stack.length>1){runner.colors.add(colorName(...RGBNOW))}},150);
+
+/* ================== missions ================== */
+$('main').innerHTML=M.map((h,i)=>`<section class="mission" id="mis${i}"><div class="mcard">${h}</div></section>`).join('');
+document.addEventListener('click',e=>{const b=e.target.closest('.choices[data-q] button');if(!b)return;const box=b.parentElement,id=box.dataset.q,ok=b.dataset.i===box.dataset.ans;st.qa[id]=ok?1:(st.qa[id]===1?1:0);save();box.querySelectorAll('button').forEach(x=>x.classList.remove('right','wrong'));b.classList.add(ok?'right':'wrong');const f=$('fb-'+id);f.className='fb '+(ok?'ok':'bad');f.textContent=ok?'✔ Correct':'Not quite. '+(f.dataset.why||'');ok?SND.ok():SND.bad();checkDone()});
+function restoreQ(){Object.entries(st.qa).forEach(([id,v])=>{if(v!==1)return;const box=document.querySelector(`.choices[data-q="${id}"]`);if(!box)return;box.querySelector(`[data-i="${box.dataset.ans}"]`).classList.add('right');const f=$('fb-'+id);f.className='fb ok';f.textContent='✔ Correct'})}
+/* RGB mixer */
+function drawMix(){const v=[0,1,2].map(i=>+$('mx'+i).value);v.forEach((x,i)=>$('mxv'+i).textContent=x);const [r,g,b]=v;
+ $('mixSvg').innerHTML=`<defs><filter id="glow"><feGaussianBlur stdDeviation="6"/></filter></defs><rect width="400" height="330" fill="#0f1216"/><g style="mix-blend-mode:screen;isolation:isolate"><g style="isolation:isolate">
+ <circle cx="200" cy="120" r="95" fill="rgb(${r},0,0)" style="mix-blend-mode:screen"/><circle cx="140" cy="215" r="95" fill="rgb(0,${g},0)" style="mix-blend-mode:screen"/><circle cx="260" cy="215" r="95" fill="rgb(0,0,${b})" style="mix-blend-mode:screen"/></g></g>
+ <g font-family="inherit" font-weight="800" font-size="15" fill="#fff" opacity=".85"><text x="200" y="60" text-anchor="middle">RED ${r}</text><text x="80" y="300" text-anchor="middle">GREEN ${g}</text><text x="320" y="300" text-anchor="middle">BLUE ${b}</text></g>`;
+ $('mxSw').style.background=`rgb(${r},${g},${b})`;$('mxCode').textContent=`(${r}, ${g}, ${b})`;const nm=colorName(r/255,g/255,b/255);$('mxName').textContent=nm;
+ msg('mxMsg','',`In the Pico code this is <code>setColor(${Math.round(r/255*65535)}, ${Math.round(g/255*65535)}, ${Math.round(b/255*65535)})</code>.`)}
+[0,1,2].forEach(i=>$('mx'+i).oninput=drawMix);document.addEventListener('click',e=>{const b=e.target.closest('[data-mix]');if(!b)return;b.dataset.mix.split(',').forEach((v,i)=>$('mx'+i).value=v);drawMix();SND.click()});
+/* plan */
+$$('[data-team]').forEach(i=>{i.value=st.team[i.dataset.team]||'';i.oninput=()=>{st.team[i.dataset.team]=i.value;save();checkDone()}});
+const PARTS=[['pico','Raspberry Pi Pico',1],['pir','PIR motion sensor: PYE_IR',1],['rgb','RGB LED',1],['wires','3 F-F wires',1],['shield','Pico prototype shield',1],['usb','USB cable',1],['dht','DHT11 humidity sensor',0,'That was Project 1 (Botanical Sensor).'],['lcd','LCD 128×32',0,'This project shows the alarm with a colour, not text.'],['servo','SG90 servo motor',0,'Nothing needs to move in this project.'],['key','4×4 membrane keypad',0,'The keypad is for Project 3 (Nutrition Tracker).'],['ldr','Photoresistor',0,'It senses light, not heat from animals.'],['bat','6 V battery pack',0,'The USB cable powers the Pico while you code.']];
+function drawTray(){const ord=[0,6,1,7,2,8,3,9,4,10,5,11];$('tray').innerHTML=ord.map(i=>PARTS[i]).map(([k,n])=>`<button type="button" data-part="${k}" class="${st.parts[k]===1?'ok':st.parts[k]===0?'bad':''}">${n}</button>`).join('');const got=PARTS.filter(p=>p[2]&&st.parts[p[0]]===1).length;if(got===6)msg('trayMsg','ok',`✔ All 6 materials, with ${st.bMist} wrong pick${st.bMist===1?'':'s'}.`)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-part]');if(!b)return;const p=PARTS.find(x=>x[0]===b.dataset.part);if(st.parts[p[0]]!=null)return;if(p[2]){st.parts[p[0]]=1;SND.ok();msg('trayMsg','ok','✔ '+p[1]+'.')}else{st.parts[p[0]]=0;st.bMist++;SND.bad();msg('trayMsg','bad','✘ '+p[1]+': '+p[3])}save();drawTray();checkDone()});
+/* PIR wiring grids (part 1: GP2 row, part 2: GP5 row) */
+function pgrid(id,row){const opts={S:[`${row}:S`,`${row}:3V3`,`${row}:G`,`GP3:S`],V:[`${row}:3V3`,`${row}:S`,`${row}:G`,'VBUS'],G:[`${row}:G`,`${row}:3V3`,`${row}:S`,'GP3:G']};const lab={S:['S · signal','#f2c230'],V:['V · power','#d8322f'],G:['G · ground','#1d2024']};
+ const nice=v=>v==='VBUS'?'VBUS (5 V)':v.replace(':',' · ');$(id).innerHTML=Object.keys(opts).map(k=>`<div class="wrow ${st.pw[k]===opts[k][0]?'done':''}"><span class="wl"><span class="sw" style="background:${lab[k][1]}"></span>PIR ${lab[k][0]} →</span>${opts[k].map(v=>`<button type="button" class="opt ${st.pw[k]===v?'on':''}" data-pw="${k}|${v}|${row}|${id}">${nice(v)}</button>`).join('')}</div>`).join('')}
+const PWHY={S:'The signal goes to the yellow S pin of the row.',V:'Power goes to the red 3V3 pin. VBUS is 5 V: too much for the Pico input.',G:'Ground goes to the black G pin.'};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pw]');if(!b)return;const [k,v,row,id]=b.dataset.pw.split('|');const box=id==='pgrid'?'pMsg':'p2Msg';
+ if(id==='pgrid'&&st.qa.p0!==1){SND.bad();msg(box,'bad','First answer step 1: how does the Pico go into the shield?');return}
+ if(id==='pgrid2'&&!rgbOk()){SND.bad();msg(box,'bad','First place the RGB LED (step 1).');return}
+ const want={S:`${row}:S`,V:`${row}:3V3`,G:`${row}:G`}[k];if(v!==want){st.bMist++;save();SND.bad();msg(box,'bad','✘ '+PWHY[k]+(v.startsWith('GP3')?' Stay on the '+row+' row.':''));return}
+ st.pw[k]=v;save();SND.ok();drawGrids();drawWires();const left=['S','V','G'].filter(x=>st.pw[x]!==`${row}:${{S:'S',V:'3V3',G:'G'}[x]}`);msg(box,'ok',`✔ ${k} → ${v.replace(':',' · ')}.`+(left.length?' Next: '+left.join(', ')+'.':' The PIR is wired to '+row+'!'));setView('top');checkDone()});
+function drawGrids(){pgrid('pgrid','GP2');pgrid('pgrid2','GP5')}
+/* RGB LED placement */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-lp]');if(!b)return;const n=+b.dataset.lp;$$('#ledPick button').forEach(x=>x.classList.remove('right','wrong'));
+ if(n!==3){b.classList.add('wrong');st.bMist++;save();SND.bad();msg('ledMsg','bad','✘ The long leg is the common ground (cathode). It goes into the GND pin.');return}
+ b.classList.add('right');st.rgb=3;save();placeRgb(true);SND.ok();msg('ledMsg','ok','✔ Long leg in GND. The other legs go into GP1 (red), GP2 (green) and GP3 (blue).');setView('led');
+ /* moving the PIR: clear the GP2 wiring so students re-wire it to GP5 */
+ if(pirRow()===2){st.pw={};save();drawWires();drawGrids()}checkDone()});
+/* book challenge */
+function analyse(r){const out=[],hand=[];r.log.forEach(([t,c,h])=>{const n=cname(c);(h?hand:out).push([t,n,c])});return{out,hand}}
+$('bcChk').onclick=()=>{const r=simulate(TH.ta.value,{events:[2],maxT:45});if(r.err)return msg('bcMsg','bad',`Your code stops with ${r.err.type||'an error'} on line ${r.err.line||'?'}: ${r.err.message}`);
+ const {out,hand}=analyse(r);$('bcSol').hidden=false;
+ if(!hand.length)return msg('bcMsg','bad','The test predator moved, but pir_handler never ran. Keep the line sensor_pir.irq(trigger=machine.Pin.IRQ_RISING, handler=pir_handler).');
+ const hn=hand.map(x=>x[1]);let sw=0;for(let i=1;i<hn.length;i++)if(hn[i]!==hn[i-1])sw++;
+ if(!hn.includes('Red')||!hn.includes('White')||sw<2)return msg('bcMsg','bad',`While a predator is detected the LED showed: ${[...new Set(hn)].join(', ')}. It should alternate between <b>red</b> and <b>white</b> (white = all three values the same). Use a for loop with setColor and time.sleep_ms.`);
+ const calm=out.filter(([t])=>t>0.6);const bad=calm.find(x=>x[1]!=='Green');
+ if(!calm.length||bad)return msg('bcMsg','bad',`When there is no predator the LED is <b>${bad?bad[1]:'off'}</b>. It should be <b>green</b>: put setColor(0, 65535, 0) in the while True loop (and/or at the end of pir_handler).`);
+ if(!st.ch.c0){st.ch.c0=1;save();SND.done()}msg('bcMsg','ok','⭐ Green when safe, red and white when a predator is detected. Book challenge complete! Now try it in the field: send a coyote.');checkDone()};
+/* test & share */
+$$('[data-ms]').forEach(c=>{c.checked=!!st.ms[c.dataset.ms];c.onchange=()=>{st.ms[c.dataset.ms]=c.checked?1:0;save();checkDone()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tq]');if(!b)return;st.tq=b.dataset.tq;save();const all=[0,1,2,3].every(i=>st.ms[i]);const f=$('tqM');f.className='fb '+(st.tq==='yes'&&all?'ok':'bad');f.textContent=st.tq==='yes'?(all?'✔ Your detector meets every criterion and constraint.':'Tick every box first.'):'Which one is missing? Go back and fix it, then test again.';SND.click();checkDone()});
+$$('[data-fb]').forEach(t=>{t.value=st.fbk[t.dataset.fb]||'';t.oninput=()=>{st.fbk[t.dataset.fb]=t.value;save();checkDone()}});
+function drawStick(){$$('[data-stk]').forEach(b=>b.classList.toggle('on',!!st.stick[b.dataset.stk]))}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-stk]');if(!b)return;st.stick[b.dataset.stk]=st.stick[b.dataset.stk]?0:1;save();drawStick();SND.click();checkDone()});
+/* math: field trials */
+const RATE={coyote:.75,cat:.25,rabbit:.6};
+function drawTrials(){const tr=st.trials;$('trialBox').innerHTML=['coyote','cat'].map(k=>{const t=tr[k];const nm=k==='coyote'?'🐺 Coyotes':'🐈 House cats';return `<div><small>${nm}</small><b>${t?t.hit+' / '+t.n:'–'}</b><small>${t?Math.round(t.hit/t.n*100)+'% triggered the alarm':'not tested yet'}</small><div class="bar"><i style="width:${t?t.hit/t.n*100:0}%"></i></div></div>`}).join('')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-trial]');if(!b)return;const k=b.dataset.trial;const hits=k==='coyote'?15:5;const seq=Array.from({length:20},(_,i)=>i<hits?1:0).sort(()=>Math.random()-.5);
+ st.trials[k]={n:0,hit:0};let i=0;setView('field');b.disabled=true;const step=()=>{if(i>=20){b.disabled=false;save();checkDone();toast(`${k==='coyote'?'Coyotes':'House cats'}: ${st.trials[k].hit} of 20 triggered the alarm`);return}const det=seq[i++];st.trials[k].n++;if(det)st.trials[k].hit++;drawTrials();if(i%5===1)sendAnimal(k,a=>{if(det){setRGB(1,0,0);setTimeout(()=>rgbOut(),700)}});setTimeout(step,260)};step()});
+$$('#m2box button').forEach(b=>b.onclick=()=>{b.classList.toggle('right');const sel=$$('#m2box button.right').map(x=>+x.dataset.m2);const f=$('fb-m2');
+ if(sel.includes(4)){b.classList.remove('right');b.classList.add('wrong');setTimeout(()=>b.classList.remove('wrong'),900);f.className='fb bad';f.textContent='Being fed by humans is true for house cats, not wild coyotes.';SND.bad();return}
+ st.m2=sel.length>=2?1:0;save();f.className='fb '+(st.m2?'ok':'');f.textContent=st.m2?'✔ Senses, stamina, a flexible diet and teamwork help coyotes find food and survive, so they pass these traits on.':'Choose at least two.';checkDone()});
+function drawExp(){const X=t=>40+t*35,Y=n=>210-n*2.4;let s='<rect width="520" height="240" fill="var(--card)"/>';for(let t=0;t<=12;t+=2)s+=`<line x1="${X(t)}" y1="20" x2="${X(t)}" y2="210" stroke="var(--line)"/><text x="${X(t)}" y="226" font-size="11" text-anchor="middle" fill="var(--mute)">${t}</text>`;for(let n=0;n<=80;n+=20)s+=`<line x1="40" y1="${Y(n)}" x2="${X(12)}" y2="${Y(n)}" stroke="var(--line)"/><text x="34" y="${Y(n)+4}" font-size="11" text-anchor="end" fill="var(--mute)">${n}</text>`;
+ let d='';for(let t=0;t<=12;t+=0.25)d+=(t?'L':'M')+X(t)+' '+Y(5*Math.pow(2,0.25*t));s+=`<path d="${d}" fill="none" stroke="var(--warn)" stroke-width="2.5"/>`;
+ if(st.m3ok)[[0,5],[4,10],[8,20],[12,40]].forEach(([t,n])=>s+=`<circle cx="${X(t)}" cy="${Y(n)}" r="5" fill="var(--leaf)"/><text x="${X(t)+7}" y="${Y(n)-7}" font-size="11" fill="var(--ink)">(${t}, ${n})</text>`);
+ s+=`<text x="${X(12)+6}" y="214" font-size="11" fill="var(--mute)">t (h)</text><text x="8" y="16" font-size="11" fill="var(--mute)">n</text>`;$('expG').innerHTML=s}
+$('m3chk').onclick=()=>{const a=+$('m3a').value,b=+$('m3b').value,c=+$('m3c').value;const L=[];
+ L.push(a===10?'✔ n(4) = 5 × 2¹ = 10':'✘ n(4): 0.25 × 4 = 1, so n = 5 × 2¹.');L.push(b===20?'✔ n(8) = 5 × 2² = 20':'✘ n(8): 0.25 × 8 = 2, so n = 5 × 2².');L.push(c===12?'✔ 40 = 5 × 2^(0.25t) → 2^(0.25t) = 8 = 2³ → 0.25t = 3 → t = 12 hours':'✘ Divide 40 by 5 to get 8. Which power of 2 is 8?');
+ const ok=a===10&&b===20&&c===12;st.m3ok=ok?1:st.m3ok;save();msg('m3Msg',ok?'ok':'bad',L.join('<br>'));ok?SND.ok():SND.bad();drawExp();checkDone()};
+/* reflect */
+const SELF=['I can identify key parts of a problem to solve it effectively.','I can construct a prototype with wired electronic components.','I can program my prototype to accomplish the challenge.','I can work well with my team to accomplish our goals.'];const FACES=['😣','🙁','😐','🙂','😄'];
+function drawSelf(){$('selfR').innerHTML=SELF.map((t,i)=>`<div class="rrow"><span>${t}</span><div class="faces" role="radiogroup" aria-label="${t}">${FACES.map((f,j)=>`<button type="button" role="radio" aria-checked="${st.self[i]===j}" class="${st.self[i]===j?'on':''}" data-self="${i}:${j}" aria-label="${j+1} of 5">${f}</button>`).join('')}</div></div>`).join('')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-self]');if(!b)return;const [i,j]=b.dataset.self.split(':').map(Number);st.self[i]=j;save();SND.click();drawSelf();checkDone()});
+function shot(){camApply();R3.render(SC,CAM);return cv.toDataURL('image/jpeg',0.85)}
+$('finish').onclick=()=>{st.finished=1;save();SND.done();showFin();checkDone()};
+function showFin(){setView('bench');setTimeout(()=>{$('finImg').src=shot();$('fin').hidden=false},900)}
+/* challenges */
+function drawStars(){const n=['c0','c1','c2','c3'].filter(k=>st.ch[k]).length;const e=$('stars');if(e)e.textContent=n;$$('[data-st]').forEach(x=>{x.textContent=st.ch[x.dataset.st]?'★':'☆'});$$('[data-chw]').forEach(x=>x.classList.toggle('won',!!st.ch[x.dataset.chw]))}
+function star(k,t){if(!st.ch[k]){st.ch[k]=1;save();SND.done()}else SND.ok();msg('chMsg','ok','⭐ '+t);drawStars();checkDone()}
+$$('[data-chk]').forEach(b=>b.onclick=()=>{const k=b.dataset.chk,code=TH.ta.value;const E=r=>`Your code stops with ${r.err.type||'an error'} on line ${r.err.line||'?'}: ${r.err.message}`;
+ if(k==='c1'){const r=simulate(code,{events:[2],maxT:40});if(r.err)return msg('chMsg','bad',E(r));const seq=r.log.filter(x=>x[0]>0.6).map(([t,c,h])=>[t,cname(c),h]);
+  const before=seq.filter(x=>x[0]<2);if(before.some(x=>x[1]!=='Green'))return msg('chMsg','bad','Before any motion the LED must be green.');
+  const red=seq.filter(x=>x[2]&&x[1]==='Red');if(!red.length)return msg('chMsg','bad','When motion is detected the LED should turn red.');
+  const yl=seq.filter(x=>x[1]==='Yellow'&&x[0]>red[0][0]);if(!yl.length)return msg('chMsg','bad','After the red alarm, show yellow (red + green) for 3 seconds.');
+  const span=yl[yl.length-1][0]-yl[0][0];const nxt=r.log.find(x=>x[0]>yl[yl.length-1][0]);const dur=(nxt?nxt[0]:span)-yl[0][0];if(dur<2.5||dur>4)return msg('chMsg','bad',`Yellow lasted about ${dur.toFixed(1)} s. Make it 3 seconds: time.sleep(3).`);
+  const after=seq.filter(x=>x[0]>yl[yl.length-1][0]+0.01);if(!after.length||after.some(x=>x[1]!=='Green'))return msg('chMsg','bad','After the yellow warning, the LED must go back to green.');
+  star('c1','Green, red, then a 3-second yellow warning: just like a traffic light.')}
+ if(k==='c2'){const r=simulate(code,{events:[2,9,16],maxT:24});if(r.err)return msg('chMsg','bad',E(r));const txt=r.prints.map(p=>p[1]).join('');const m=[...txt.matchAll(/count\D*(\d+)/gi)].map(x=>+x[1]);
+  if(m.join(',')!=='1,2,3')return msg('chMsg','bad',`Three test predators passed. The shell showed: ${m.length?m.join(', '):'no count'}. It should print Predator count: 1, then 2, then 3. Remember global count inside pir_handler.`);star('c2','Three visitors counted. Researchers use counts like this to compare species.')}
+ if(k==='c3'){const r=simulate(code,{events:[2],maxT:30});if(r.err)return msg('chMsg','bad',E(r));const reds=r.log.filter(x=>x[2]).map(x=>x[1]).filter(c=>c[0]>0&&c[1]<c[0]*0.3&&c[2]<c[0]*0.3).map(c=>Math.round(c[0]*65535));
+  const steps=reds.filter((v,i)=>i===0||v!==reds[i-1]);let inc=1;for(let i=1;i<steps.length;i++)if(steps[i]<=steps[i-1])inc=0;
+  if(steps.length<5||!inc)return msg('chMsg','bad',`The red brightness went: ${steps.slice(0,8).join(', ')||'nothing'}. It needs at least 5 steps, each brighter than the last. Use for i in range(1, 7): setColor(i * 10000, 0, 0) and a short sleep.`);star('c3','The alarm grows brighter step by step: '+steps.slice(0,6).join(' → ')+'.')}});
+/* other designs */
+const COLS={Green:[0,65535,0],Blue:[0,0,65535],Cyan:[0,65535,65535],Off:[0,0,0],Red:[65535,0,0],Purple:[65535,0,65535],Yellow:[65535,65535,0],White:[65535,65535,65535]};
+const DS=[{k:'turtle',n:'🐢 Turtle-nest guard',a:'Blue',b:'Red',an:'coyote',d:'Foxes and coyotes dig up turtle eggs on beaches. Rangers see a red light from far away.'},{k:'coop',n:'🐔 Chicken-coop alarm',a:'Green',b:'Red',an:'coyote',d:'Farmers protect hens at night from predators.'},{k:'bee',n:'🐝 Beehive guard',a:'Cyan',b:'Purple',an:'cat',d:'Animals that raid hives are spotted before they cause damage.'},{k:'cam',n:'📷 Camera trap',a:'Off',b:'White',an:'rabbit',d:'A white flash lights up the animal for a photo. Scientists count species without disturbing them.'},{k:'garden',n:'🌿 Garden visitor alert',a:'Green',b:'Yellow',an:'rabbit',d:'Gardeners learn when rabbits come to eat the vegetables.'}];
+function drawDesigns(){$('dcards').innerHTML=DS.map(d=>`<button type="button" class="dcard ${st.dz[d.k]?'on':''}" data-ds="${d.k}"><b>${d.n}</b><small>safe: ${d.a} · alarm: ${d.b}</small><span style="font-size:14px">${d.d}</span></button>`).join('')}
+let demo=null;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ds]');if(!b)return;const d=DS.find(x=>x.k===b.dataset.ds);st.dz[d.k]=1;save();drawDesigns();checkDone();setView('field');const show=c=>setRGB(...COLS[c].map(v=>v/65535));show(d.a);demo=d;
+ msg('dMsg','',`<b>${d.n}</b>: watch the field. Only two lines of the code change: <code>setColor(${COLS[d.a].join(', ')})</code> when safe and <code>setColor(${COLS[d.b].join(', ')})</code> in pir_handler.`);
+ sendAnimal(d.an,()=>{show(d.b);setTimeout(()=>{if(demo===d)show(d.a)},2500)});SND.click()});
+$('dyGo').onclick=()=>{const n=$('dyN').value.trim()||'My detector',a=$('dyA').value,bb=$('dyB').value,t=+$('dyT').value;const L=[];let ok=true;
+ if(a===bb){ok=false;L.push('⚠ The safe colour and the alarm colour must be different.')}if(!(t>=1&&t<=20)){ok=false;L.push('⚠ Alarm time: choose 1 to 20 seconds.')}if(t<3&&ok)L.push('💡 The PIR keeps its signal HIGH for about 2–3 seconds, so an alarm of 3 seconds or more is easier to notice.');if((a==='Green'&&bb==='Red'))L.push('💡 Red and green can look alike to people with colour blindness: make the red alarm blink.');
+ if(ok){L.unshift(`✔ ${n}: ${a} when safe, ${bb} for ${t} s when motion is detected.`);$('dyCode').hidden=false;$('dyCode').textContent=`def pir_handler(pin):\n    print("Motion near the ${n.replace(/"/g,'')}!")\n    setColor(${COLS[bb].join(', ')})\n    time.sleep(${t})\n    setColor(${COLS[a].join(', ')})\n\nsetColor(${COLS[a].join(', ')})\nwhile True:\n    sensor_pir.irq(trigger=machine.Pin.IRQ_RISING, handler=pir_handler)\n    time.sleep(1)`}
+ msg('dyMsg',ok?'ok':'bad',L.join('<br>'));ok?SND.ok():SND.bad()};
+
+/* ================== panel actions: hand and animals ================== */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const k=b.dataset.act;
+ if(k==='hand'){if(cur===11)setView('bench');waveHand();return}
+ setView('field');const nm={coyote:'🐺 Coyote',cat:'🐈 House cat',rabbit:'🐇 Rabbit'}[k];const det=Math.random()<RATE[k];
+ sendAnimal(k,()=>{if(det){if(pirTrigger('animal'))toast(nm+' detected by the PIR!')}else toast(nm+' sneaked past without triggering the sensor')});SND.click()});
+
+/* ================== path, progress, navigation ================== */
+let cur=0;
+function drawPath(){$('path').innerHTML=S.map((n,i)=>`<button type="button" data-go="${i}" class="${i===cur?'on':''} ${st.done.includes(i)?'dn':''}"><span class="s" aria-hidden="true">${ICON[i]}</span>${i+1}. ${n}</button>`).join('')}
+function checkDone(){const qa=k=>st.qa[k]===1;const D=[qa('i1')&&qa('i2'),PARTS.filter(p=>p[2]&&st.parts[p[0]]===1).length===6&&[0,1,2,3].every(i=>(st.team[i]||'').trim()),qa('p0')&&(pirRow()===2||(rgbOk()&&st.t.run1)),T1.every(x=>st.t[x.k])&&qa('c1q'),rgbOk()&&pirRow()===5&&qa('l1'),T2.every(x=>st.t[x.k])&&qa('c2q'),!!st.ch.c0,[0,1,2,3].every(i=>st.ms[i])&&st.tq==='yes'&&['a','b','c'].every(k=>(st.fbk[k]||'').trim())&&[0,1,2].every(i=>st.stick[i]),qa('m1')&&!!st.m2&&!!st.m3ok&&!!(st.trials.coyote&&st.trials.cat),!!st.finished,['c1','c2','c3'].every(k=>st.ch[k]),Object.keys(st.dz).length>=3];
+ [...Array(11).keys()].forEach(i=>{const b=$('nx'+i);if(b)b.disabled=!D[i]});
+ const fin=$('finish');if(fin){const ready=qa('r1')&&qa('r2')&&Object.keys(st.self).length===4;fin.disabled=!ready;if(!st.finished)msg('rMsg','',ready?'All done. Press Finish!':'Answer both questions and rate yourself on all 4 rows.')}
+ D.forEach((d,i)=>{if(d&&!st.done.includes(i)){st.done.push(i);save();toast('✔ '+S[i]+' complete')}});drawPath()}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g&&!g.disabled)go(+g.dataset.go)});
+const CODE_STEPS=[3,5,6,10];
+function go(i){cur=i;st.tab=i;save();$$('.mission').forEach((m,k)=>m.classList.toggle('on',k===i));drawPath();
+ if(CODE_STEPS.includes(i)){const slot=$('mis'+i).querySelector('.thslot');slot.appendChild(TH.el);if(i===3&&!/2a/.test(st.cur))TH.load('Project_2a_Predator_Detector.py');if(i===5&&!/2b/.test(st.cur))TH.load('Project_2b_Predator_Detector_RGB_LED.py');if((i===6||i===10)&&st.cur!=='Challenge.py')TH.load('Challenge.py')}
+ if(i!==11)demo=null;
+ setView(i===0||i===8||i===11?'field':i===2||i===4?'top':i===5||i===6?'led':'bench');if(i===9&&st.finished)showFin();
+ const top=$('path');if(innerWidth<980)top.scrollIntoView({behavior:'smooth',block:'start'});else window.scrollTo({top:top.offsetTop-10,behavior:'smooth'})}
+/* scope */
+const scope=$('scope'),sx=scope.getContext('2d');
+function drawScope(){const w=scope.width,h=scope.height;sx.fillStyle='#14181e';sx.fillRect(0,0,w,h);sx.strokeStyle='#ffffff14';for(let i=1;i<10;i++){sx.beginPath();sx.moveTo(i*w/10,0);sx.lineTo(i*w/10,h);sx.stroke()}
+ sx.fillStyle='#8a93a0';sx.font='bold 18px Atkinson Hyperlegible,Arial';sx.fillText('HIGH',8,24);sx.fillText('LOW',8,h-10);
+ sx.strokeStyle='#f2c230';sx.lineWidth=3;sx.beginPath();PIR.hist.forEach((v,i)=>{const x=70+i/(300)*(w-80),y=v?30:h-24;i?sx.lineTo(x,y):sx.moveTo(x,y)});sx.stroke()}
+/* frame */
+let last=performance.now();
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
+ if(cam.anim){const a=cam.anim;a.k=Math.min(1,a.k+dt*1.6);const e=a.k<.5?2*a.k*a.k:1-Math.pow(-2*a.k+2,2)/2;cam.th=a.f.th+(a.t.th-a.f.th)*e;cam.ph=a.f.ph+(a.t.ph-a.f.ph)*e;cam.r=a.f.r+(a.t.r-a.f.r)*e;cam.tg.lerpVectors(a.f.tg,a.t.tg,e);if(a.k>=1)cam.anim=null}
+ if(handAnim){handAnim.t+=dt;const t=handAnim.t;hand.position.set(28-t*16,9+Math.sin(t*3)*0.6,-7+Math.sin(t*6)*1.2);if(!handAnim.fired&&t>0.9){handAnim.fired=1;pirTrigger('hand')}if(t>2.4){hand.visible=false;handAnim=null}}
+ animalsStep(dt);pirUpdate();runner.step();
+ drawScope.n=(drawScope.n||0)+dt;if(drawScope.n>1/30){drawScope.n=0;PIR.hist.push(PIR.out);if(PIR.hist.length>300)PIR.hist.shift();drawScope()}
+ zone.material.opacity=PIR.out?.24:.11;
+ camApply();R3.render(SC,CAM);requestAnimationFrame(frame)}
+/* boot */
+placeRgb(rgbOk());resize();drawMix();drawTray();drawGrids();drawWires();drawTasks();drawTrials();drawExp();drawSelf();drawStars();drawDesigns();drawStick();restoreQ();
+if(st.m2)$$('#m2box button').slice(0,4).forEach(b=>b.classList.add('right'));if(st.qa.p0===1);if(rgbOk())$$('#ledPick [data-lp="3"]').forEach(b=>b.classList.add('right'));
+checkDone();rgbOut();go(st.tab||0);requestAnimationFrame(frame);
+window.__lab={st,go,simulate,TH,run,runner,PIR,pirTrigger,checkDone,DUTY,RGBNOW:()=>RGBNOW};
+
+</script>
+<script>
+/* Britus Virtual STEM Lab: saves this student's progress for the portal and the teacher dashboard (v2: step number, stars, mistakes, time) */
+(function(){var LAB='predator',K='britusLab:v1';
+ function stu(){try{return JSON.parse(localStorage.getItem('britusStudent')||'null')}catch(e){return null}}
+ var STEPS=(typeof S!=='undefined'&&S)||[];var core=STEPS.indexOf('Challenges');if(core<0)core=STEPS.length;
+ function extra(l){try{if(typeof st!=='undefined'&&st){if(st.ch)l.stars=Object.keys(st.ch).filter(function(k){return st.ch[k]}).length;var m=st.bMist!=null?st.bMist:st.mist;if(m!=null)l.mist=m}}catch(e){}}
+ function rec(i,done){var s=stu();if(!s)return;try{var p=JSON.parse(localStorage.getItem(K)||'{}');p[s.id]=p[s.id]||{labs:{}};var l=p[s.id].labs[LAB]||{};var now=new Date();
+  if(!l.first)l.first=now.toISOString();l.n=core;l.names=STEPS.slice(0,core);
+  if(i!=null&&i<core&&!(l.done&&!done)){l.i=Math.max(i,l.i||0);l.step='Step '+(i+1)+' of '+core+': '+STEPS[i]}
+  if(i!=null&&i>=core&&!l.done)l.step=STEPS[i];
+  if(done){l.done=true;l.i=core;l.step='Finished'}
+  extra(l);var d=now.toISOString().slice(0,10);l.days=l.days||{};l.days[d]=(l.days[d]||0)+1;var ks=Object.keys(l.days).sort();while(ks.length>30)delete l.days[ks.shift()];
+  l.updated=now.toISOString();p[s.id].labs[LAB]=l;localStorage.setItem(K,JSON.stringify(p))}catch(e){}}
+ function tick(){var s=stu();if(!s||document.hidden)return;try{var p=JSON.parse(localStorage.getItem(K)||'{}');var l=p[s.id]&&p[s.id].labs[LAB];if(!l)return;l.min=(l.min||0)+1;extra(l);localStorage.setItem(K,JSON.stringify(p))}catch(e){}}
+ try{var g=window.go;if(typeof g==='function'){window.go=function(i){var r=g.apply(this,arguments);rec(+i,false);return r}}
+  var f=document.getElementById('fin');if(f){if(!f.hidden)rec(null,true);new MutationObserver(function(){if(!f.hidden)rec(null,true)}).observe(f,{attributes:true,attributeFilter:['hidden']})}
+  if(typeof cur!=='undefined')rec(cur,false);setInterval(tick,60000)}catch(e){}
+})();
+</script>
+</body>
+</html>
