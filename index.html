@@ -399,12 +399,14 @@ const BANNER={};
    from it. See README for the API.
    ===================================================================== */
 const KEY_STUDENT='britusStudent',KEY_STUDENTS='britusStudents',KEY_PROGRESS='britusLab:v1';
+/* the student password must be typed again on each device, and again after 10 hours, so a shared lab link never opens without it */
+const KEY_PASS='britusPass',PASS_MS=10*3600e3;function passOK(){try{const p=JSON.parse(localStorage.getItem(KEY_PASS)||'null');return!!p&&Date.now()-p.t<PASS_MS}catch(_){return false}}function markPass(){try{localStorage.setItem(KEY_PASS,JSON.stringify({t:Date.now()}))}catch(_){}}
 const Data={
  _get(k,d){try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}},
  _set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},
  current(){return this._get(KEY_STUDENT,null)},
  setCurrent(s){this._set(KEY_STUDENT,s);const all=this._get(KEY_STUDENTS,{});all[s.id]=Object.assign(all[s.id]||{},s);this._set(KEY_STUDENTS,all);this._push('/students',s)},
- signOut(){try{localStorage.removeItem(KEY_STUDENT)}catch(e){}},
+ signOut(){try{localStorage.removeItem(KEY_STUDENT);localStorage.removeItem(KEY_PASS)}catch(e){}},
  progress(id){const p=this._get(KEY_PROGRESS,{});return(p[id]&&p[id].labs)||{}},
  async classList(){ // [{student, labs}]
   if(SETTINGS.apiUrl){try{const r=await fetch(SETTINGS.apiUrl.replace(/\/$/,'')+'/progress',{credentials:'include'});if(r.ok)return await r.json()}catch(e){}}
@@ -443,14 +445,14 @@ $('fSignin').onsubmit=e=>{e.preventDefault();const name=$('inName').value.trim()
  $('signErr').textContent='';
  /* a student keeps the grade she first signed in with (the real lock comes from the school login) */
  const prev=Object.values(Data._get(KEY_STUDENTS,{})).find(x=>slug(x.school)===slug(school)&&slug(x.name)===slug(name));const g=prev?prev.grade:grade;
- const s={id:slug(school)+'__'+g+'__'+slug(name),name,school,grade:g,joined:prev?prev.joined:new Date().toISOString()};Data.setCurrent(s);{const nx=nextLab();if(nx){location.replace(nx);return}}showProjects()};
+ const s={id:slug(school)+'__'+g+'__'+slug(name),name,school,grade:g,joined:prev?prev.joined:new Date().toISOString()};markPass();Data.setCurrent(s);{const nx=nextLab();if(nx){location.replace(nx);return}}showProjects()};
 $('btnSwitch').onclick=()=>{Data.signOut();$('fSignin').reset();view('vSignin')};
 
 /* projects */
 function labState(s,list,i){const pr=Data.progress(s.id),p=list[i],st=pr[p.id]||{};
  const prevDone=i===0||!!(pr[list[i-1].id]&&pr[list[i-1].id].done);
  return{done:!!st.done,started:!!st.step,step:st.step||'',locked:false}} /* all projects open: students may start any project in any order */
-function showProjects(){const s=Data.current();if(!s){view('vSignin');return}
+function showProjects(){const s=Data.current();if(!s||!passOK()){view('vSignin');return}
  Data.syncProgress();
  $('hello').textContent='Hello, '+s.name.split(' ')[0];
  $('helloSub').textContent=s.school+' · '+gradeName(s.grade)+'. Choose any project to start.';
@@ -622,7 +624,7 @@ $('btnCertBack').onclick=()=>{location.hash='';showProjects()};
 window.addEventListener('hashchange',()=>{if(location.hash==='#teacher'){$('btnTeacher').click();return}const m=location.hash.match(/^#cert\/(.+)$/);if(m)showCert(decodeURIComponent(m[1]));else if(!$('vCert').hidden)showProjects()});
 
 function nextLab(){/* came from a lab link: go back to it after signing in */try{const n=new URLSearchParams(location.search).get('next');if(!n)return '';const u=new URL(n,location.href);if(u.origin===location.origin&&/\/labs\//.test(u.pathname))return u.href}catch(_){}return ''}
-function home(){try{const t=sessionStorage.getItem('britusTeacher');if(t&&t!=='1')TEACHER=t}catch(_){}if(location.hash==='#teacher'){$('btnTeacher').click();return}const m=location.hash.match(/^#cert\/(.+)$/);const nx=nextLab();if(nx&&(Data.current()||TEACHER)){location.replace(nx);return}Data.current()?(m?showCert(decodeURIComponent(m[1])):showProjects()):view('vSignin');if(nx&&!Data.current())$('signErr').textContent='Please sign in first to open this project.'}
+function home(){try{const t=sessionStorage.getItem('britusTeacher');if(t&&t!=='1')TEACHER=t}catch(_){}if(location.hash==='#teacher'){$('btnTeacher').click();return}const m=location.hash.match(/^#cert\/(.+)$/);const nx=nextLab();const me=Data.current()&&passOK()?Data.current():null;if(nx&&(me||TEACHER)){location.replace(nx);return}me?(m?showCert(decodeURIComponent(m[1])):showProjects()):view('vSignin');if(!me){const old=Data.current();if(old){try{$('inName').value=old.name;$('inSchool').value=old.school;$('inGrade').value=old.grade}catch(_){}$('signErr').textContent='Please type the password to continue.'}else if(nx)$('signErr').textContent='Please sign in first to open this project.'}}
 window.addEventListener('pageshow',()=>{if(!$('vProjects').hidden)showProjects()});
 home();
 </script>
