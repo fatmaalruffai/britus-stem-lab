@@ -53,6 +53,9 @@ h3{margin:12px 0 4px;font:700 16px/1.3 "Segoe UI",system-ui,sans-serif}
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #e0a43a;outline-offset:2px}
 .tray{display:flex;flex-wrap:wrap;gap:6px;background:var(--tray);padding:8px;border-radius:10px;margin:8px 0}
 .tray .btn.used{opacity:.4;text-decoration:line-through;pointer-events:none}
+.tray .btn:has(.pp){flex-direction:column;justify-content:flex-start;width:calc(33.3% - 4px);min-width:118px;padding:6px 5px 8px;gap:4px;font-size:12.5px;line-height:1.25;text-align:center;background:#fff;color:#1d2433}
+.tray .pp{display:flex;align-items:center;justify-content:center;height:60px;width:100%}.tray .pp svg{max-width:100%;max-height:58px}
+@media (max-width:520px){.tray .btn:has(.pp){width:calc(50% - 4px)}}
 .msg{min-height:2.6em;padding:9px 11px;border-radius:9px;background:var(--tray);margin:8px 0;font-size:15px}
 .msg.good{background:var(--okbg);color:var(--ok);font-weight:600}.msg.bad{background:var(--warnbg);color:var(--warn);font-weight:600}
 .steps{padding-left:22px;margin:6px 0}.steps li{margin:3px 0}.steps li.dn{color:var(--ok)}.steps li.cur{font-weight:700;color:var(--acc-d)}
@@ -666,6 +669,66 @@ const BUILD=[
  {id:'g7',m:'grab',tray:'Yellow bush + blue pulley + rubber belt',pg:[25,26],task:'Grab · steps 25–26: the pulleys and belt.',q:'What happens if the jaw gets stuck on a big rock?',o:['The rubber belt slips, so the motor is not damaged','The motor explodes','The Smarthub sinks'],a:0,ok:'A belt is a safety clutch.',view:'grab'},
  {id:'g8',m:'grab',tray:'Smarthub',pg:[27,28],task:'Grab · steps 27–28: add the Smarthub and plug in the motor.',q:'What must you do before you test?',o:['Check the batteries and connect the Smarthub','Put it in the sea','Nothing'],a:0,ok:'All three machines are built!',view:'grab'}];
 const EXTRA=[['x1','Motion sensor','Not in these three book models (it was in Plants and Pollinators).'],['x2','Tilt sensor','Not needed for Reel, Sweep or Grab.'],['x3','Kidsuno controller','That is the Grade 9 kit: Grade 5 uses WeDo 2.0.'],['x4','Big wheels','These machines stand on the dock; they do not drive.'],['x5','9 V battery','The Smarthub uses AA batteries.'],['x6','Propeller','A propeller pushes air or water; it does not collect plastic.'],['x7','Magnet','Most plastic is not magnetic.']];
+/* ===== Part pictures for the parts box: isometric drawings of each kit part (drawn for teaching, colours of the WeDo 2.0 set) ===== */
+const PartPic=(()=>{
+ const C={dkgreen:'#1f6e43',lime:'#a5ca18',orange:'#f28b1f',blue:'#1e5aa8',mblue:'#5a93db',red:'#c91a1a',yellow:'#f5cd2f',white:'#f4f4f4',grey:'#a0a5a9',dkgrey:'#5b6065',black:'#2a2a2a',tblue:'#7fb8ef',green:'#4bab4e',sand:'#d8c48f'};
+ const sh=(hex,k)=>{const n=parseInt(hex.slice(1),16);let r=n>>16,g=(n>>8)&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(k>1?v+(255-v)*(k-1):v*k)));return`rgb(${f(r)},${f(g)},${f(b)})`};
+ function make(){const out=[];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const S=10;
+  const P=(x,y,z)=>{const X=(x-y)*0.866*S,Y=(x+y)*0.5*S-z*S;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);return[X,Y]};
+  const poly=(pts,fill,extra)=>out.push(`<polygon points="${pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="${fill}" stroke="rgba(0,0,0,.28)" stroke-width=".6" stroke-linejoin="round" ${extra||''}/>`);
+  const D={
+   box(x,y,z,w,d,h,col,o){o=o||{};const op=o.op?`fill-opacity="${o.op}"`:'';
+    poly([P(x,y+d,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x,y+d,z+h)],sh(col,.82),op);
+    poly([P(x+w,y,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x+w,y,z+h)],sh(col,.66),op);
+    poly([P(x,y,z+h),P(x+w,y,z+h),P(x+w,y+d,z+h),P(x,y+d,z+h)],sh(col,1.12),op);
+    if(o.studs)for(let i=0;i<w;i++)for(let j=0;j<d;j++)D.stud(x+i+.5,y+j+.5,z+h,col,o.op)},
+   stud(cx,cy,z,col,op){const [a,b]=P(cx,cy,z),[c,d]=P(cx,cy,z+.22);const rx=.3*0.866*S*1.41,ry=.3*0.5*S*1.41;const o2=op?`fill-opacity="${op}"`:'';
+    out.push(`<path d="M${a-rx} ${b} L${c-rx} ${d} A${rx} ${ry} 0 0 1 ${c+rx} ${d} L${a+rx} ${b} A${rx} ${ry} 0 0 1 ${a-rx} ${b}Z" fill="${sh(col,.8)}" ${o2} stroke="rgba(0,0,0,.25)" stroke-width=".5"/><ellipse cx="${c}" cy="${d}" rx="${rx}" ry="${ry}" fill="${sh(col,1.18)}" ${o2} stroke="rgba(0,0,0,.25)" stroke-width=".5"/>`)},
+   plate(x,y,z,w,d,col,o){D.box(x,y,z,w,d,.4,col,Object.assign({studs:true},o))},
+   brick(x,y,z,w,d,col,o){D.box(x,y,z,w,d,1.2,col,Object.assign({studs:true},o))},
+   wedge(x,y,z,w,d,col){/* wedge plate: tapers to a point along +x */const h=.4;const tip=[x+w,y+d*0.25];
+    poly([P(x,y+d,z),P(x+w,y+d*0.55,z),P(x+w,y+d*0.55,z+h),P(x,y+d,z+h)],sh(col,.82));
+    poly([P(x,y,z+h),P(x+w,y+d*0.25,z+h),P(x+w,y+d*0.55,z+h),P(x,y+d,z+h)],sh(col,1.12));D.stud(x+.5,y+.5,z+h,col);D.stud(x+.5,y+d-.5,z+h,col);if(w>2)D.stud(x+1.5,y+d/2,z+h,col)},
+   beam(x,y,z,n,col,dir){/* technic beam with holes, along x (dir 'x') or y */const L=n,t=.9;if(dir==='y'){D.box(x,y,z,t,L,t,col);for(let i=0;i<n;i++){const [a,b]=P(x+t,y+i+.5,z+t/2);out.push(`<ellipse cx="${a}" cy="${b}" rx="2.4" ry="3" fill="${sh(col,.35)}"/>`)}}else{D.box(x,y,z,L,t,t,col);for(let i=0;i<n;i++){const [a,b]=P(x+i+.5,y+t,z+t/2);out.push(`<ellipse cx="${a}" cy="${b}" rx="2.4" ry="3" fill="${sh(col,.35)}"/>`)}}},
+   axle(x,y,z,L,col,dir){const t=.32;dir==='y'?D.box(x,y,z,t,L,t,col):D.box(x,y,z,L,t,t,col)},
+   disc(cx,cy,r,col,o){o=o||{};/* front-facing wheel / pulley (2D, with thickness) */const [a,b]=P(cx,cy,0);const th=o.th||4;
+    out.push(`<ellipse cx="${a+th}" cy="${b+th*.4}" rx="${r*.75}" ry="${r}" fill="${sh(col,.62)}" stroke="rgba(0,0,0,.3)" stroke-width=".6"/><ellipse cx="${a}" cy="${b}" rx="${r*.75}" ry="${r}" fill="${col}" stroke="rgba(0,0,0,.3)" stroke-width=".6"/>`);
+    if(o.groove)out.push(`<ellipse cx="${a}" cy="${b}" rx="${r*.6}" ry="${r*.8}" fill="none" stroke="${sh(col,.6)}" stroke-width="1.6"/>`);
+    if(o.hub)out.push(`<ellipse cx="${a}" cy="${b}" rx="${r*.32}" ry="${r*.42}" fill="${o.hub}" stroke="rgba(0,0,0,.3)" stroke-width=".6"/>`);
+    out.push(`<path d="M${a-2} ${b} h4 M${a} ${b-2.4} v4.8" stroke="#222" stroke-width="1.6"/>`);x0=Math.min(x0,a-r);x1=Math.max(x1,a+r+th);y0=Math.min(y0,b-r);y1=Math.max(y1,b+r+th)},
+   cable(pts,col){const p=pts.map(q=>P(...q));out.push(`<path d="M${p.map(q=>q.join(' ')).join(' L')}" fill="none" stroke="${col||'#2a2a2a'}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`)},
+   raw(s,bx){out.push(s);if(bx){x0=Math.min(x0,bx[0]);y0=Math.min(y0,bx[1]);x1=Math.max(x1,bx[2]);y1=Math.max(y1,bx[3])}},
+   done(){const pad=4;return`<svg viewBox="${(x0-pad).toFixed(1)} ${(y0-pad).toFixed(1)} ${(x1-x0+2*pad).toFixed(1)} ${(y1-y0+2*pad).toFixed(1)}" aria-hidden="true" focusable="false">${out.join('')}</svg>`}};return D}
+ const hub=D=>{D.box(0,0,0,4,6,2.2,C.white);D.box(0,0,2.2,4,6,1.1,C.dkgrey);const [a,b]=[0,0];D.box(1.3,2.3,3.3,1.4,1.4,.15,C.green);D.box(4,1,0.5,.25,1.2,1,C.black);D.box(4,3.6,0.5,.25,1.2,1,C.black)};
+ const motor=D=>{D.box(0,0,0,4,2,2,C.white);D.box(4,0,0,.6,2,2,C.dkgrey);D.box(4.6,.85,.85,.6,.3,.3,C.red);D.cable([[0,1,1],[-1.5,1.5,1],[-2.5,3.5,.6],[-1.6,5.5,.2]]);D.box(-2.3,5.2,0,1.2,1,.6,C.dkgrey)};
+ const R={
+  'Dark green plates + lime wedge plates':D=>{D.plate(0,0,0,6,4,C.dkgreen);D.plate(1,5.2,0,4,2,C.dkgreen);D.wedge(7.2,0,0,3,3,C.lime);D.wedge(7.2,3.6,0,3,3,C.lime)},
+  'Smarthub':hub,
+  'Medium motor':motor,
+  'Motor cable':D=>{D.box(0,0,0,1.4,1,.7,C.dkgrey);D.cable([[0,.5,.35],[-2,0,.3],[-4,1.5,.3],[-3,4,.3],[-5.5,5,.3]]);D.box(-6.8,4.6,0,1.4,1,.7,C.dkgrey)},
+  'Red axle + small yellow pulley':D=>{D.axle(0,0,0,4,C.red);D.disc(6.5,-1.5,13,C.yellow,{groove:1})},
+  'Long axle + black spool with string':D=>{D.axle(0,0,0,6,C.grey);D.disc(9,-2,19,C.black,{th:8,hub:'#444'});D.raw(`<path d="M${(9+2)*0.866*10-6} ${(9-2)*.5*10+10} q12 16 2 34" stroke="#f2f2f2" stroke-width="1.6" fill="none"/>`)},
+  'Big blue pulley + rubber belt':D=>{D.disc(0,0,16,C.blue,{groove:1});D.raw('',null);const [a,b]=[38,-6];D.raw(`<ellipse cx="${a}" cy="${b}" rx="11" ry="15" fill="none" stroke="#1d1d1d" stroke-width="3.2"/>`,[a-12,b-16,a+12,b+16])},
+  'Orange plates + blue brick + lime beam':D=>{D.plate(0,0,0,6,2,C.orange);D.plate(0,3,0,4,2,C.orange);D.brick(7,0,0,2,2,C.blue);D.beam(7,3.5,0,5,C.lime,'x')},
+  'Axle + yellow bush pulley':D=>{D.axle(0,0,0,5,C.grey);D.disc(7.5,-1.5,11,C.yellow,{groove:1})},
+  'Green plates on axles (×2)':D=>{D.axle(0,1.5,0,8,C.grey,'y');D.plate(-1.5,1,0.35,3,4,C.green);D.axle(5,1.5,0,8,C.grey,'y');D.plate(3.5,1,0.35,3,4,C.green)},
+  'Red rubber belt':D=>{D.raw(`<ellipse cx="0" cy="0" rx="22" ry="12" fill="none" stroke="${C.red}" stroke-width="4"/><ellipse cx="0" cy="0" rx="22" ry="12" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1" transform="translate(0 2)"/>`,[-24,-14,24,16])},
+  'Lime plates + clear blue plate':D=>{D.plate(0,0,0,6,2,C.lime);D.plate(0,3,0,6,2,C.lime);D.plate(7,0,0,4,4,C.tblue,{op:.7})},
+  'Lime and orange bricks + grey axle':D=>{D.brick(0,0,0,4,2,C.lime);D.brick(0,3,0,2,2,C.orange);D.axle(5,0,0,7,C.grey)},
+  'Top jaw: lime bricks + orange plates':D=>{D.brick(0,0,0,4,2,C.lime);D.plate(0,0,1.2,4,2,C.orange);D.brick(5,0,0,2,2,C.lime);D.plate(5,0,1.2,2,2,C.orange)},
+  'White teeth':D=>{for(let i=0;i<4;i++){const x=i*2.2;D.box(x,0,0,1.6,1,.4,C.white);D.raw('');const p1=[(x-0)*0.866*10,(x)*0.5*10],p2=[(x+1.6)*0.866*10,(x+1.6)*0.5*10];D.raw(`<polygon points="${p1[0]},${p1[1]-4} ${p2[0]},${p2[1]-4} ${(p1[0]+p2[0])/2+3},${(p1[1]+p2[1])/2+16}" fill="#fafafa" stroke="rgba(0,0,0,.3)" stroke-width=".6"/>`,[p1[0],p1[1]-6,p2[0],p2[1]+18])}},
+  'Lime beams + L-beams':D=>{D.beam(0,0,0,7,C.lime,'x');D.beam(0,2,0,5,C.lime,'x');D.beam(8,0,0,4,C.lime,'x');D.beam(11.1,0,0.9,1,C.lime,'x');D.box(11.1,0,0,.9,.9,3,C.lime);D.beam(8,2.5,0,3,C.lime,'x');D.box(10.1,2.5,0,.9,.9,2.6,C.lime)},
+  'Yellow bush + blue pulley + rubber belt':D=>{D.disc(0,0,9,C.yellow,{groove:1});D.disc(4.5,-4.5,17,C.blue,{groove:1});D.raw(`<ellipse cx="62" cy="-14" rx="9" ry="12" fill="none" stroke="#1d1d1d" stroke-width="3"/>`,[52,-27,72,-1])},
+  'Motion sensor':D=>{D.box(0,0,0,3,2,2,C.white);D.box(3,0,0,.5,2,2,C.dkgrey);const E=(x,y,z)=>[(x-y)*8.66,(x+y)*5-z*10];const e1=E(3.5,.55,1),e2=E(3.5,1.45,1);D.raw(`<ellipse cx="${e1[0]}" cy="${e1[1]}" rx="2.3" ry="3.4" fill="#111"/><ellipse cx="${e2[0]}" cy="${e2[1]}" rx="2.3" ry="3.4" fill="#111"/>`);D.cable([[0,1,1],[-2,1.5,.8],[-3,3.5,.3]])},
+  'Tilt sensor':D=>{D.box(0,0,0,3,2,2,C.white);D.box(0,0,2,3,2,.35,C.dkgrey);D.raw(`<path d="M8 -12 l8 -6 l8 6" stroke="${C.blue}" stroke-width="2.4" fill="none"/>`,[6,-20,26,-8]);D.cable([[0,1,1],[-2,1.5,.8],[-3,3.5,.3]])},
+  'Kidsuno controller':D=>{D.box(0,0,0,7,5,.3,'#1f4fa0');D.box(1,1,.3,1.6,1.6,.4,C.black);D.box(4,.6,.3,2.4,.6,.5,C.black);D.box(4,3.6,.3,2.4,.6,.5,C.black);D.box(0,3.6,.3,1,1,.6,C.grey)},
+  'Big wheels':D=>{D.disc(0,0,16,C.black,{th:8,hub:C.white});D.disc(5,-5,16,C.black,{th:8,hub:C.white})},
+  '9 V battery':D=>{D.box(0,0,0,4.6,2.6,1.7,'#2c3e8f');D.box(4.6,0,0,.6,2.6,1.7,'#c9a227');D.box(1,0.6,1.7,.4,.5,.4,C.grey);D.box(1,1.6,1.7,.4,.5,.4,C.grey)},
+  'Propeller':D=>{const g=[];for(let k=0;k<3;k++){const a=k*2.094;g.push(`<ellipse cx="${Math.cos(a)*13}" cy="${Math.sin(a)*9}" rx="13" ry="4.5" transform="rotate(${a*57.3} ${Math.cos(a)*13} ${Math.sin(a)*9})" fill="${C.mblue}" stroke="rgba(0,0,0,.3)"/>`)}D.raw(g.join('')+`<circle r="4.5" fill="${C.dkgrey}"/>`,[-28,-20,28,20])},
+  'Magnet':D=>{D.raw(`<path d="M-16 14 V0 a16 16 0 0 1 32 0 V14 h-8 V0 a8 8 0 0 0 -16 0 V14Z" fill="#cf2b2b" stroke="rgba(0,0,0,.3)"/><rect x="-16" y="14" width="8" height="7" fill="#c8ccd0"/><rect x="8" y="14" width="8" height="7" fill="#c8ccd0"/><text x="-12" y="30" font-size="8" text-anchor="middle" fill="#555" font-family="Arial">N</text><text x="12" y="30" font-size="8" text-anchor="middle" fill="#555" font-family="Arial">S</text>`,[-18,-18,18,32])}};
+ const cache={};
+ return label=>{if(cache[label])return cache[label];const f=R[label];if(!f)return '';const D=make();f(D);return cache[label]=D.done()}})();
+
 const MKEY={reel:'r',sweep:'s',grab:'g'};
 let bSel=null,bStrike=0;
 const TRAY=[...new Set(BUILD.map(b=>b.tray))].map(l=>({id:'t:'+l,lab:l})).concat(EXTRA.map(b=>({id:b[0],lab:b[1]}))).sort((a,b)=>a.lab.localeCompare(b.lab));
@@ -675,7 +738,7 @@ function drawBuild(){const n=BUILD.length,c=st.placed,want=BUILD[c];
  $('bModels').innerHTML=['reel','sweep','grab'].map(m=>{const all=BUILD.filter(b=>b.m===m),dn=all.filter(b=>BUILD.indexOf(b)<c).length;return`<button type="button" class="btn ${want&&want.m===m?'on':''}" data-view="${m}">${dn===all.length?'✔ ':''}${MN[m]} ${dn}/${all.length}</button>`}).join('');
  const mdl=want?want.m:'grab';const list=BUILD.map((b,i)=>[b,i]).filter(([b])=>b.m===mdl);
  $('bSteps').innerHTML=list.map(([b,i])=>`<li class="${i<c?'dn':i===c?'cur':''}">${i<c?`${b.task} <span class="small">(${b.tray})</span>`:i===c?b.task:'<span class="small">…</span>'}</li>`).join('');
- $('tray').innerHTML=TRAY.map(p=>{const usedAll=BUILD.every((b,i)=>b.tray!==p.lab||i<c)&&p.id.startsWith('t:');return`<button type="button" class="btn ${usedAll?'used':''} ${bSel===p.id?'sel':''}" data-part="${p.id}">${p.lab}</button>`}).join('');
+ $('tray').innerHTML=TRAY.map(p=>{const usedAll=BUILD.every((b,i)=>b.tray!==p.lab||i<c)&&p.id.startsWith('t:');return`<button type="button" class="btn ${usedAll?'used':''} ${bSel===p.id?'sel':''}" data-part="${p.id}"><span class="pp">${PartPic(p.lab)}</span><span class="pl">${p.lab}</span></button>`}).join('');
  $('bMan').innerHTML=want?`<div class="small"><b>Official LEGO® WeDo 2.0 building steps · ${MN[want.m]}</b></div><div class="mgrid">${want.pg.map(k=>`<figure><img src="${MAN[MKEY[want.m]+k]}" alt="${MN[want.m]} building step ${k}" loading="lazy"><figcaption>Step ${k}</figcaption></figure>`).join('')}</div>`:'';
  const q=$('bQ');if(bSel&&c<n){q.hidden=false;q.innerHTML=`<div class="q">${want.q}</div><div class="choices">${bOpts(c).map(j=>`<button type="button" class="btn" data-bo="${j}">${want.o[j]}</button>`).join('')}</div>`}else q.hidden=true;
  hud(`<div class="h">Step <b>${Math.min(c+1,n)}</b> of ${n} · mistakes <b>${st.bMist||0}</b></div>`);
