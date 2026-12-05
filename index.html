@@ -449,11 +449,11 @@ $('btnSwitch').onclick=()=>{Data.signOut();$('fSignin').reset();view('vSignin')}
 /* projects */
 function labState(s,list,i){const pr=Data.progress(s.id),p=list[i],st=pr[p.id]||{};
  const prevDone=i===0||!!(pr[list[i-1].id]&&pr[list[i-1].id].done);
- return{done:!!st.done,started:!!st.step,step:st.step||'',locked:!prevDone&&!st.done}}
+ return{done:!!st.done,started:!!st.step,step:st.step||'',locked:false}} /* all projects open: students may start any project in any order */
 function showProjects(){const s=Data.current();if(!s){view('vSignin');return}
  Data.syncProgress();
  $('hello').textContent='Hello, '+s.name.split(' ')[0];
- $('helloSub').textContent=s.school+' · '+gradeName(s.grade)+'. Finish each project to unlock the next one.';
+ $('helloSub').textContent=s.school+' · '+gradeName(s.grade)+'. Choose any project to start.';
  
  const list=PROJECTS[s.grade];
  if(!list){$('projArea').innerHTML=`<div class="soon"><h2>${gradeName(s.grade)} projects are coming soon</h2><p>Your teacher will tell you when they are ready. Check back soon!</p></div>`;view('vProjects');return}
@@ -498,7 +498,7 @@ function labProg(l){if(!l)return{state:'none',pct:0,i:0,n:0,label:''};
  return{state:stale||(l.mist||0)>=8?'help':'prog',pct:n?Math.min(.95,(i+.5)/n):.3,i,n,label:l.step||'Started',stale}}
 const INFO=new Map();
 function info(r){if(INFO.has(r))return INFO.get(r);const list=PROJECTS[r.student.grade]||[];
- const per=list.map((p,k)=>{const l=r.labs[p.id];const pr=labProg(l);const prev=k===0||(r.labs[list[k-1].id]||{}).done;if(pr.state==='none'&&!prev)pr.state='lock';return{p,l:l||{},pr}});
+ const per=list.map((p,k)=>{const l=r.labs[p.id];const pr=labProg(l);return{p,l:l||{},pr}});
  const done=per.filter(x=>x.pr.state==='done').length,pct=list.length?per.reduce((a,x)=>a+x.pr.pct,0)/list.length:0;
  const any=per.some(x=>x.pr.state!=='none'&&x.pr.state!=='lock'),help=per.some(x=>x.pr.state==='help');
  const status=list.length&&done===list.length?'done':!any?'none':help?'help':'ok';
