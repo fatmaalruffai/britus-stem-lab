@@ -741,6 +741,32 @@ drawTray();msg('m1',order[0][2],'',true);nav();
 </script>
 <script data-goatcounter="https://fatmajoy.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <script>
+/* Britus: remember progress + "We already built it" for this lab (v1) */
+(function(){try{
+ var PKEY='britus-g5-pollinators',SKIP=[2, 3, 4];
+ function q(sel,txt){var a=document.querySelectorAll(sel);for(var i=0;i<a.length;i++)if(a[i].textContent.trim()===txt)return a[i]}
+ var AUTO=[null,
+ function(){order.slice(placed).forEach(function(o){pick(o[0],o[1])})},
+ function(){var b=q('#bat .btn','2 AA batteries');b&&b.click();$('pMotor').value='Port A';$('pSensor').value='Port B';$('plug').click();$('hubBtn').click();$('hubPick').click()},
+ function(){prog=BOOK.map(function(k){var d=BL[k][3];return{k:k,v:d?d.def:null}});drawProg();$('wChk').click()}];
+ function quiet(f){var s=sfx;sfx=function(){};try{f()}finally{sfx=s}}
+ function upto(k){quiet(function(){for(var i=0;i<k&&i<AUTO.length;i++)if(AUTO[i]&&unlocked<=i+(AUTO[i].u||0))AUTO[i]()})}
+ /* restore */
+ var sv=null;try{sv=JSON.parse(localStorage.getItem(PKEY)||'null')}catch(e){}
+ if(sv&&sv.u>unlocked){upto(sv.u);unlocked=Math.max(unlocked,sv.u);if(sv.f){finished=true;var fn=document.getElementById('fin');if(fn)fn.hidden=false}go(Math.min(sv.s||0,unlocked));nav()}
+ var last='';setInterval(function(){var o=JSON.stringify({u:unlocked,s:step,f:finished?1:0});if(o!==last){last=o;try{localStorage.setItem(PKEY,o)}catch(e){}}},1000);
+ /* skip bar */
+ var css=document.createElement('style');css.textContent='.skipbar[hidden]{display:none!important}.skipbar{max-width:1240px;margin:0 auto 10px;padding:10px 14px;border:2px dashed var(--acc,#1e6fd9);border-radius:14px;background:var(--surf,#fff);display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:700}.skipbar .lbl{margin-right:auto}.skipbar button{font:inherit;font-weight:800;padding:8px 14px;border-radius:999px;border:2px solid var(--acc,#1e6fd9);background:var(--surf,#fff);color:var(--acc,#1e6fd9);cursor:pointer}.skipbar button.go{background:var(--acc,#1e6fd9);color:var(--onacc,#fff)}.skipbar small{font-weight:600;color:var(--mute,#666);flex-basis:100%}';document.head.appendChild(css);
+ var bar=document.createElement('div');bar.className='skipbar';bar.hidden=true;var nv=document.getElementById('nav');nv.parentNode.insertBefore(bar,nv.nextSibling);
+ var T=SKIP[SKIP.length-1];
+ function draw(ask){if(ask!=null){bar.innerHTML='<span class="lbl">⏭ Skip to <b>'+(ask+1)+'. '+S[ask]+'</b>? The model will be ready, built like the book.</span><button type="button" class="go" data-sk="'+ask+'">Yes, skip</button><button type="button" data-sk="x">Cancel</button>';return}
+  bar.innerHTML='<span class="lbl">🧱 Did your class build this model in an earlier lesson?</span>'+SKIP.map(function(k){return '<button type="button" data-ask="'+k+'">⏭ Start at '+(k+1)+'. '+S[k]+'</button>'}).join('')+'<small>The build is finished for you, so this lesson can start with testing and evaluation.</small>'}
+ bar.addEventListener('click',function(e){var a=e.target.closest('[data-ask]'),s=e.target.closest('[data-sk]');if(a)draw(+a.dataset.ask);if(s){if(s.dataset.sk==='x')draw();else{var k=+s.dataset.sk;upto(k);unlocked=Math.max(unlocked,k);go(k);nav();draw()}}});
+ function upd(){bar.hidden=!(unlocked<T&&step<T);if(!bar.hidden&&!bar.querySelector('[data-sk]'))draw()}
+ draw();var g=window.go;window.go=function(){var r=g.apply(this,arguments);upd();return r};var n0=window.nav;window.nav=function(){var r=n0.apply(this,arguments);upd();return r};upd();
+}catch(e){console.warn('britus skip',e)}})();
+</script>
+<script>
 /* Britus Virtual STEM Lab: saves this student's progress for the portal and the teacher dashboard */
 (function(){var LAB='pollinators',K='britusLab:v1';
  function stu(){try{return JSON.parse(localStorage.getItem('britusStudent')||'null')}catch(e){return null}}

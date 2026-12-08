@@ -737,6 +737,31 @@ go(st.finished?5:Math.min(...[0,1,2,3,4,5].filter(i=>!st.done.includes(i)),6));
 
 </script>
 <script>
+/* Britus: "We already built it" — start a new lesson after the build, on any device (v1) */
+(function(){try{
+ var CFG={};
+ if(typeof S==='undefined'||typeof st==='undefined'||typeof go!=='function'||typeof save!=='function')return;
+ var G=['Plan','Build','Wire','Connect','Program','Code','Set up'],T=0;while(T<S.length&&G.indexOf(S[T])>=0)T++;
+ var b0=Math.max(S.indexOf('Build'),S.indexOf('Set up'));if(b0<0||T<1||T>=S.length)return;
+ var opts=[];for(var k=b0+1;k<=T;k++)opts.push(k);
+ function fill(name){
+  if(name==='Build'||name==='Set up'){var n=typeof BUILD_N!=='undefined'?BUILD_N:typeof BUILD!=='undefined'?BUILD.length:typeof PL!=='undefined'?PL.length:0;if('placed' in st)st.placed=n}
+  if(name==='Wire'&&st.wires&&typeof WIRES!=='undefined')WIRES.forEach(function(w){st.wires[w.id]=1});
+  if(name==='Program'||name==='Code'){if('blocks' in st&&typeof BL!=='undefined')st.blocks=Array.isArray(BL)?BL.length:Object.keys(BL).length;if('code' in st)st.code=1;if('lib' in st)st.lib=1}
+  var o=CFG[name];if(o)for(var key in o)st[key]=JSON.parse(JSON.stringify(o[key]))}
+ function skipTo(k){for(var i=0;i<k;i++){fill(S[i]);if(st.done.indexOf(i)<0)st.done.push(i)}st.skipTo=k;save();location.reload()}
+ var css=document.createElement('style');css.textContent='.skipbar[hidden]{display:none!important}.skipbar{max-width:1240px;margin:0 auto 10px;padding:10px 14px;border:2px dashed var(--acc,#1e6fd9);border-radius:14px;background:var(--surf,#fff);display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:700}.skipbar .lbl{margin-right:auto}.skipbar button{font:inherit;font-weight:800;padding:8px 14px;border-radius:999px;border:2px solid var(--acc,#1e6fd9);background:var(--surf,#fff);color:var(--acc,#1e6fd9);cursor:pointer}.skipbar button.go{background:var(--acc,#1e6fd9);color:var(--onacc,#fff)}.skipbar small{font-weight:600;color:var(--mute,#666);flex-basis:100%}';document.head.appendChild(css);
+ var bar=document.createElement('div');bar.className='skipbar';bar.id='skipBar';bar.hidden=true;
+ var nav=document.getElementById('nav');(nav&&nav.parentNode?nav.parentNode.insertBefore(bar,nav.nextSibling):document.body.insertBefore(bar,document.body.firstChild));
+ function names(k){return S.slice(0,k).filter(function(n){return n!=='Plan'}).join(', ')}
+ function draw(ask){if(ask!=null){bar.innerHTML='<span class="lbl">⏭ Skip '+names(ask)+' and start at <b>'+(ask+1)+'. '+S[ask]+'</b>? The model will be ready, built like the book.</span><button type="button" class="go" data-sk="'+ask+'">Yes, skip</button><button type="button" data-sk="x">Cancel</button>';return}
+  bar.innerHTML='<span class="lbl">🧱 Did your class build this model in an earlier lesson?</span>'+opts.map(function(k){return '<button type="button" data-ask="'+k+'">⏭ Start at '+(k+1)+'. '+S[k]+'</button>'}).join('')+'<small>The build is finished for you, so this lesson can start with testing and evaluation.</small>'}
+ bar.addEventListener('click',function(e){var a=e.target.closest('[data-ask]'),s=e.target.closest('[data-sk]');if(a)draw(+a.dataset.ask);if(s){if(s.dataset.sk==='x')draw();else skipTo(+s.dataset.sk)}});
+ function upd(){var c=(typeof cur!=='undefined')?cur:0;bar.hidden=!(c<T&&st.done.indexOf(T-1)<0);if(!bar.hidden&&!bar.querySelector('[data-sk]'))draw()}
+ draw();var g=window.go;window.go=function(){var r=g.apply(this,arguments);upd();return r};upd();
+}catch(e){}})();
+</script>
+<script>
 /* Britus Virtual STEM Lab: saves this student's progress for the portal and the teacher dashboard (v2: step number, stars, mistakes, time) */
 (function(){var LAB='safety',K='britusLab:v1';
  function stu(){try{return JSON.parse(localStorage.getItem('britusStudent')||'null')}catch(e){return null}}
