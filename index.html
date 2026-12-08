@@ -352,7 +352,8 @@ const SLIDES=[
  {id:'safety',grade:'Grade 4 · Project 7',title:'Safety First',text:'Measure the current with a galvanometer, like a safety expert.',glow:'#c62828',acc:'#ffcc80'},
  {id:'dontlie',grade:'Grade 4 · Project 8',title:'Don\'t Lie',text:'A transistor lie detector that reacts to a sweaty finger.',glow:'#2e7d32',acc:'#a5d6a7'},
  {id:'levers',grade:'Grade 3 · Simple Machines',title:'Levers',text:'First, second and third class levers.',glow:'#1d5aa8',acc:'#8cc0ff'},
- {id:'pulley',grade:'Grade 3 · Project 9',title:'Pulleys',text:'Build the book\'s LEGO pulleys and find pulleys in town.',glow:'#1e6fd9',acc:'#ffd54f'}
+ {id:'pulley',grade:'Grade 3 · Project 9',title:'Pulleys',text:'Build the book\'s LEGO pulleys and find pulleys in town.',glow:'#1e6fd9',acc:'#ffd54f'},
+ {id:'incline',grade:'Grade 3 · Simple Machines',title:'Inclined Plane',text:'Make the ramp longer and lift the load with less effort.',glow:'#2457c5',acc:'#f6c20f'}
 ];
 const GRADES=['KG','1','2','3','4','5','6','7','8','9','10','11','12'];
 /* Projects per grade, in the order students must complete them.
@@ -361,7 +362,8 @@ const COLORS=['c-blue','c-green','c-orange','c-purple','c-pink','c-teal','c-navy
 const PROJECTS={
  '3':[{id:'levers',chips:['Physics','Build','Test'],color:'c-blue',path:'labs/levers/index.html',title:'Levers',tag:'Simple Machines · Project 6',desc:'Build first, second and third class levers, test them and find levers in everyday life.',art:'levers'},
       {id:'little-lever',chips:['Build','3D','Homework'],color:'c-orange',path:'labs/little-lever-builder/index.html',title:'Little Lever Builder',tag:'Homework',desc:'Build the three levers again, see them in 3D, test them and earn your Lever Engineer certificate.',art:'little'},
-      {id:'pulley',chips:['Simple machines','Build','Everyday life'],color:'c-blue',path:'labs/pulley/index.html',title:'Pulleys',tag:'Simple Machines · Project 9',desc:'Build the book\'s blue LEGO pulley models A, B, C and D in 3D, turn the handle and count the turns, lift a weight with a motor and find pulleys around town.'}],
+      {id:'pulley',chips:['Simple machines','Build','Everyday life'],color:'c-blue',path:'labs/pulley/index.html',title:'Pulleys',tag:'Simple Machines · Project 9',desc:'Build the book\'s blue LEGO pulley models A, B, C and D in 3D, turn the handle and count the turns, lift a weight with a motor and find pulleys around town.'},
+      {id:'incline',chips:['Simple machines','Build','Test'],color:'c-orange',path:'labs/incline/index.html',title:'Inclined Plane',tag:'Simple Machines · Longer Inclined Plane',desc:'Build the book\'s LEGO ramp in 3D, add effort weights, make the ramp longer and see why it is easier to lift the load.'}],
  '4':[{id:'power-toys',chips:['Circuits','Build','Test'],color:'c-red',path:'labs/power-toys/index.html',title:'Power Up the Toys',tag:'Electricity',desc:'Build series and parallel circuits, measure the voltage and design a toy that uses batteries.',art:'toys'},
       {id:'battery-builder',chips:['Circuits','Homework'],color:'c-teal',path:'labs/battery-builder/index.html',title:'Battery Builder',tag:'Homework',desc:'Build battery circuits on the snap board and power up a toy car, robot and fan.',art:'battery'},
       {id:'bell',chips:['Circuits','Build','Sound'],color:'c-purple',path:'labs/bell/index.html',title:'Ring the Bell',tag:'Project 4',desc:'Snap the book\'s musical doorbell circuit together in 3D, ring it for a visitor, time the tune and fix broken doorbells.'},
@@ -386,6 +388,7 @@ const PROJECTS={
       {id:'chromatography',chips:['Chemistry','Experiment','OLED'],color:'c-teal',path:'labs/chromatography/index.html',title:'Chromatography',tag:'Project 5',desc:'Separate the colours in ink, measure Rf values, then code your real results onto the OLED screen.'},
       {id:'mixer',chips:['Physics','Build','Code'],color:'c-green',path:'labs/mixer/index.html',title:'Build a Mixer',tag:'Project 8 · Moments',desc:'One DC motor turns two mixers through gears. Add a potentiometer, program the speed and test it.',art:'mixer'},
       {id:'reflection',chips:['Physics','Light','Code'],color:'c-purple',path:'labs/reflection/index.html',title:'Reflection',tag:'Project 10',desc:'Bounce an invisible infrared signal off a Lego mirror stand, record the remote\'s hex codes and prove the law of reflection.'},
+      {id:'magnetometer',chips:['Physics','Sensor','Code'],color:'c-red',path:'labs/magnetometer/index.html',title:'Magnetometer',tag:'Project 11',desc:'Wire a 3-axis magnetic sensor to port 8, read x, y and z in the serial monitor and predict a magnet\'s north and south poles.'},
       {id:'windturbines',chips:['Energy','Build','Code'],color:'c-teal',path:'labs/windturbines/index.html',title:'Wind Turbines',tag:'Project 12',desc:'Build the kit windmill with two chains, control its speed with a dial and make an LED glow with its power.'},
       {id:'weatherseesaw',chips:['Climate','Sensor','Servo'],color:'c-blue',path:'labs/weatherseesaw/index.html',title:'Weather Seesaw',tag:'Project 13',desc:'A temperature sensor tips a Lego seesaw between warm periods and ice ages, then replays 800,000 years of climate.'}],
  '11':[{id:'picolab',chips:['Raspberry Pi','MicroPython','Servo'],color:'c-green',path:'labs/picolab/index.html',title:'Raspberry Pi Pico Lab',tag:'Lessons 1–5',desc:'Explore a 3D Pico part by part, then write real MicroPython in a Thonny editor: blink the LED, read a DHT11 temperature sensor and sweep a servo motor on the shield.'},
